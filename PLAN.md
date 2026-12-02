@@ -152,3 +152,26 @@ All three maps now share one 0–20+°C square root color scale, including the U
 Merged prototype2 checkpoint `97ffdc8` into `feature/location-search`, resolving overlapping HTML, JavaScript, and CSS while retaining both the search feature and the latest story improvements. The separate worktree/preview is on port 8001; the main prototype2 checkout/preview remains on port 8000. Search and its seasonal profile temporarily remain in the original global explorer. Step 3 will move the search into the local city explorer and connect its results to that map's zoom and readouts. PR #1 remains open until that adaptation and final review are complete.
 
 Validation for the branch update: JavaScript syntax and whitespace checks passed; unique HTML IDs and local asset/fragment references were checked. Browser checks confirmed Tokyo search and seasonal changes, the San Diego example, Saguenay preset (+5.14°C), all three matching map legends, six seasonal-comparison rows, and the loaded regional trend chart. No console errors were observed.
+
+
+## Location-search integration: step 3 — December 2
+
+Moved the existing worldwide place search into the local city explorer. Picking a result now pans/zooms the local map, marks the geographic reference point, outlines its model cell, and updates the existing local results. The opening global map again selects latitude bands; local choices and local seasonal buttons do not change the global story's state. Original GeoNames place data and attribution are retained. Search is lazy-loaded, debounced, and supports keyboard selection, accent normalization, decimal coordinates, no-result messages, and coordinate fallback when place names fail to load.
+
+### Information parity with the original search
+
+| Original search information or action | Combined local explorer |
+| --- | --- |
+| Place name, country/region, and geographic marker | Full search selection and result heading, local marker, zoom, and cell outline |
+| Selected months and exact local warming | Existing month selector, large warming value, and highlighted seasonal row |
+| Global average and difference for selected months | Existing context, comparison bars, and numeric difference annotation |
+| Annual and four seasonal local values | One interactive seasonal profile, replacing the duplicate local-only table |
+| Global reference for every seasonal value | Preserved global dot on every bar and added visible exact Global values beside Cell values |
+| Click a seasonal bar to update the map | Seasonal buttons now update the local map and its results; temperature axes remain linear |
+| Grid center, native resolution, and comparison periods | Existing grid-center and footprint details, added 1.25° × 1.875° resolution, retained baseline/future/model footnote |
+| Clear a searched location / try San Diego | Reset to San Diego control plus the original San Diego and other presets |
+| Worldwide city names, keyboard navigation, coordinate input, errors | Existing search module retained, plus synchronized preset/map/coordinate selections |
+
+Our high-warming city presets, San Diego comparison, latitude-band context, global/local scale consistency, grid footprint, seasonal peak annotation, and personalized takeaway remain intact. All three maps retain the shared 0–20+°C square root color mapping.
+
+Checks: syntax, whitespace, unique HTML IDs and local asset/fragment links; worldwide Tokyo and Montréal queries including keyboard selection; reset and preset/query synchronization; custom map selection and restored global band selection; the +20.22°C maximum and −0.12°C cooling cell; invalid coordinates and empty results; exact local/global seasonal values; and 390px mobile layout without page overflow or numeric overlap. The PR remains open for review before merging into prototype2.

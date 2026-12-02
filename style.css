@@ -327,11 +327,7 @@ body { background: linear-gradient(135deg, #1c100e 0%, #2b1510 48%, #451b12 100%
 #location-results li { display: grid; padding: .5rem; cursor: pointer; border-radius: 3px; overflow-wrap: anywhere; }
 #location-results li:hover, #location-results [aria-selected=true] { background: var(--tint); }
 #location-results li span { color: var(--muted); font-size: .8125rem; }
-.location-at-a-glance { margin: 0 0 .8rem; padding: .5rem .6rem; border-left: 3px solid var(--accent); background: var(--tint); font-size: .875rem; font-weight: 650; overflow-wrap: anywhere; }
-.location-profile { border: 1px solid var(--line); border-radius: 4px; padding: .65rem .7rem; background: var(--paper); }
-.location-profile-header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .2rem .75rem; }
-#location-profile-title { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
-#location-coordinates, .location-chart-key { margin: .3rem 0; color: var(--muted); font-size: .8125rem; }
+.location-chart-key { margin: .3rem 0; color: var(--muted); font-size: .8125rem; }
 .location-chart-key { display: flex; gap: .35rem 1rem; flex-wrap: wrap; }
 .location-chart-key span::before { display: inline-block; margin-right: .3rem; vertical-align: .08em; content: ""; }
 .location-bar-key::before { width: .75rem; height: .4rem; background: #c16d41; }
@@ -345,9 +341,6 @@ body { background: linear-gradient(135deg, #1c100e 0%, #2b1510 48%, #451b12 100%
 .location-bar { height: .46rem; border-radius: 2px; background: #c16d41; transition: left .25s ease, width .25s ease; }
 .location-season[aria-pressed=true] .location-bar { background: var(--accent); }
 .location-reference { height: .55rem; width: .55rem; margin-left: -.275rem; border: 1px solid var(--paper); border-radius: 50%; background: #3a241d; transition: left .25s ease; }
-.location-halo { fill: #fff8eb; fill-opacity: .28; stroke: #fffaf3; stroke-width: 2; animation: locate-cell .55s ease-out both; }
-.location-dot { fill: #351b16; stroke: #fffaf3; stroke-width: 2; }
-@keyframes locate-cell { from { r: 30px; opacity: .15; } to { r: 12px; opacity: 1; } }
 
 /* Local exploration preserves the native climate grid at every zoom level. */
 .city-layout { display:grid;grid-template-columns:minmax(0,1.7fr) minmax(17rem,1fr);gap:1.5rem;align-items:start; }
@@ -372,13 +365,6 @@ body { background: linear-gradient(135deg, #1c100e 0%, #2b1510 48%, #451b12 100%
 .local-details {margin-top:1rem;font-size:.875rem;}
 .local-details dt {font-weight:650;}
 .local-details dd {color:var(--muted);margin-bottom:.75rem;}
-#local-season-chart table {font-size:.9375rem;white-space:normal;}
-#local-season-chart caption {padding:.75rem 0;}
-#local-season-chart th,#local-season-chart td {padding:.5rem .25rem;}
-#local-season-chart tbody tr:first-child {background:none;}
-#local-season-chart tbody tr:first-child th,#local-season-chart tbody tr:first-child td {font-weight:400;color:var(--ink);}
-#local-season-chart .active-season {background:var(--tint) !important;}
-#local-season-chart .active-season th,#local-season-chart .active-season td {font-weight:700 !important;color:var(--accent-dark) !important;}
 .local-caution {font-size:.875rem;color:var(--muted);margin:1rem 0;}
 .coordinate-picker {font-size:.9375rem;}
 .coordinate-picker summary {cursor:pointer;color:var(--accent);min-height:2.75rem;}
@@ -485,3 +471,24 @@ body { background: linear-gradient(135deg, #1c100e 0%, #2b1510 48%, #451b12 100%
 .legend-ticks {position:relative;display:block;height:1.5rem;line-height:1.5;}
 .legend-ticks > span {position:absolute;top:0;white-space:nowrap;font-variant-numeric:tabular-nums;}
 .scale-transform-note {margin:.2rem 0 .5rem;color:var(--muted);font-size:.875rem;line-height:1.5;}
+
+/* Search belongs to the local explorer; seasonal rows retain both exact values. */
+#local-explore .location-search {margin-bottom:1.25rem;}
+#local-explore #location-help,#local-explore .location-search-status {font-size:.875rem;}
+#local-explore .location-link {min-height:2.5rem;}
+.local-results h3 {overflow-wrap:anywhere;}
+.local-season-profile {margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--line);}
+.local-season-profile h4 {font-size:1rem;margin:0 0 .5rem;}
+.local-season-profile .location-chart-key {font-size:.875rem;margin:.75rem 0;}
+.season-value-headings,.local-season-profile .location-season {display:grid;grid-template-columns:minmax(4rem,1fr) 4rem 4rem;column-gap:.5rem;}
+.season-value-headings {padding:.35rem;font-size:.875rem;color:var(--muted);}
+.season-value-headings > :not(:first-child) {text-align:right;}
+.local-season-profile .location-season {padding:.5rem .35rem;row-gap:.25rem;font-size:.9375rem;}
+.location-global-value {text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted);}
+.local-season-profile .location-track {grid-column:1 / -1;display:block;height:.7rem;margin:.1rem .2rem .15rem;}
+.local-season-profile .location-season-value {font-size:.9375rem;}
+.local-season-profile .location-season:focus-visible {outline:2px solid var(--focus);outline-offset:1px;}
+#local-season-axis {font-size:.875rem;}
+.local-season-profile .location-season[aria-pressed=true] {border-color:var(--accent);}
+.local-season-profile .location-season[aria-pressed=true] .location-season-label {font-weight:700;color:var(--accent-dark);}
+#local-explore #location-results li span {font-size:.875rem;}

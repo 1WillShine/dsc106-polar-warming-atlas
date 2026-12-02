@@ -18,7 +18,7 @@
     const input = form.querySelector('input');
     const results = form.querySelector('[role=listbox]');
     const status = form.querySelector('[role=status]');
-    let indexPromise, active = -1, matches = [], request = 0;
+    let indexPromise, active = -1, matches = [], request = 0, searchTimer;
 
     function loadPlaces() {
       indexPromise ??= fetch('data/places.json').then(response => {
@@ -48,6 +48,7 @@
     }
 
     function close() {
+      clearTimeout(searchTimer);
       request++;
       results.hidden = true;
       input.setAttribute('aria-expanded', 'false');
@@ -55,10 +56,14 @@
       active = -1;
     }
 
-    function pick(place) {
+    function setPlace(place) {
       close();
       input.value = place.name ? [place.name, place.region].filter(Boolean).join(', ') : `${place.latitude}, ${place.longitude}`;
       status.textContent = '';
+    }
+
+    function pick(place) {
+      setPlace(place);
       onPick(place);
     }
 
@@ -114,7 +119,11 @@
     }
 
     input.addEventListener('focus', () => { loadPlaces().catch(() => {}); });
-    input.addEventListener('input', () => search());
+    input.addEventListener('input', () => {
+      close();
+      status.textContent = '';
+      searchTimer = setTimeout(() => search(), 120);
+    });
     input.addEventListener('keydown', event => {
       if (event.key === 'Escape' && !results.hidden) {
         event.preventDefault();
@@ -141,6 +150,7 @@
     form.querySelectorAll('[disabled]').forEach(control => { control.disabled = false; });
 
     return {
+      setPlace,
       reset() {
         close();
         input.value = '';
