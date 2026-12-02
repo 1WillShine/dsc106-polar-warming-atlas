@@ -6,11 +6,11 @@
   <meta name="description" content="Explore what a global average hides: regional and seasonal differences in projected warming from ACCESS-CM2 under SSP2-4.5.">
   <meta name="color-scheme" content="light">
   <title>Beyond the Average | Regional &amp; Seasonal Warming</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261202-root-all-maps">
   <script defer src="vendor/d3.min.js"></script>
   <script defer src="vendor/topojson-client.min.js"></script>
   <script defer src="vendor/scrollama.min.js"></script>
-  <script defer src="main.js"></script>
+  <script defer src="main.js?v=20261202-root-all-maps"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to the story</a>
@@ -20,10 +20,11 @@
     <nav aria-label="Story navigation">
       <a href="#explore">The world</a>
       <a href="#seasons">The seasons</a>
-      <a href="#united-states">The US</a>
+      <a href="#local-explore">Your city</a>
+      <a href="#time-trends">Over time</a>
       <a href="#methods">The data</a>
     </nav>
-    <span class="project-label">DSC 106 · Initial prototype</span>
+    <span class="project-label">DSC 106 · Final project</span>
   </header>
 
   <main id="main-content">
@@ -59,10 +60,12 @@
         <p class="eyebrow">Start with the world</p>
         <h2 id="explore-title">The same future looks different from every latitude.</h2>
         <p>The global average combines places with very different projected changes.
-          Follow the guided comparison, then use the linked map and chart to explore those differences yourself.</p>
+          Follow the guided comparison, then use the linked map and chart to explore those differences yourself.
+          We chose a map to connect warming patterns to recognizable places, and an Equal Earth projection to preserve their relative areas.</p>
       </header>
 
-      <p class="story-instructions">Scroll to follow the story, or use the controls to explore your own comparison.</p>
+      <p class="story-instructions">Scroll to follow the story, or use the controls to explore your own comparison.
+        Keeping the same map visible helps you follow what changes as the story shifts between regions and seasons.</p>
       <noscript><p class="prototype-status">JavaScript is needed for the interactive charts. The seasonal data table below remains available.</p></noscript>
       <div class="scrolly" id="warming-story">
         <div class="story-copy" aria-label="Guided warming story">
@@ -86,6 +89,7 @@
               warm by +2.30°C at 30°S–0° and +2.62°C at 0°–30°N.</p>
             <p>These broad bands show a contrast that the global average hides. The southern high latitudes
               warm by +2.68°C, so the two polar regions do not share the same pattern.</p>
+            <p>We pair the map with bars on a shared axis so you can compare regional averages directly. The dashed line shows how each region differs from the global average.</p>
             <button class="step-button" type="button" data-show-step="1" disabled>Highlight the north</button>
           </article>
           <article class="story-step" id="story-djf" data-step="2">
@@ -106,7 +110,7 @@
             <p class="eyebrow">Your turn</p>
             <h3>What does the average hide where you look?</h3>
             <p>Choose a season and latitude band, or select a bar or a location on the map.
-              Compare regions against the global average, then continue to the US view below.</p>
+              Compare regions against the global average, then continue below from the US map to a model grid near your city.</p>
             <button class="step-button" type="button" data-show-step="4" disabled>Explore freely</button>
           </article>
         </div>
@@ -158,9 +162,26 @@
         <p class="eyebrow">Then change the months</p>
         <h2 id="seasons-title">Where matters. So does when.</h2>
         <p>Across 60–90°N, projected warming reaches +9.24°C in December–February,
-          compared with +3.23°C in June–August. The same region has a different story across the year.</p>
+          compared with +3.23°C in June–August. The same region has a different story across the year.
+          Compare two seasons on one axis: the wider the gap between the dots, the more the projected warming differs. Position makes that gap easier to compare than color alone.</p>
       </header>
 
+      <figure class="visual-panel season-panel" aria-labelledby="season-comparison-title">
+        <h3 id="season-comparison-title">One region, two different seasonal futures</h3>
+        <div class="season-controls">
+          <div class="control"><label for="season-first">First season</label><select id="season-first" disabled><option value="DJF">December–February</option></select></div>
+          <div class="control"><label for="season-second">Compare with</label><select id="season-second" disabled><option value="JJA">June–August</option></select></div>
+        </div>
+        <div class="season-comparison-legend" aria-label="Season marker key">
+          <span><i class="season-key-a" aria-hidden="true"></i><span id="season-first-label">December–February</span></span>
+          <span><i class="season-key-b" aria-hidden="true"></i><span id="season-second-label">June–August</span></span>
+        </div>
+        <div id="season-comparison" class="chart-container"><p class="chart-placeholder">Loading seasonal comparisons…</p></div>
+        <p class="comparison-insight" id="season-comparison-insight" aria-live="polite"></p>
+        <figcaption>Each dot shows a regional average. All rows share one axis starting at zero. Values are changes relative to 1995–2014, not absolute temperatures.</figcaption>
+      </figure>
+      <details class="season-data-details">
+        <summary>See exact values for every season</summary>
       <div class="table-container" tabindex="0" role="region" aria-labelledby="season-table-caption">
         <table id="seasonal-summary">
           <caption id="season-table-caption">Projected warming by latitude and season (°C),
@@ -189,6 +210,7 @@
           </tfoot>
         </table>
       </div>
+      </details>
       <p class="data-note">Band averages include land and ocean, weighted by area.
         Seasonal averages are weighted by the number of days in each month.</p>
     </section>
@@ -198,7 +220,8 @@
         <p class="eyebrow">Bring the pattern closer</p>
         <h2 id="us-title">A closer look at the contiguous United States.</h2>
         <p>A latitude band still combines many different places. Compare seasonal warming within
-          the contiguous US area using the same color scale as the global map.</p>
+          the contiguous US area with a tighter square root color scale, fixed across all seasons so changes remain comparable.
+          State boundaries provide familiar reference points. The regional 0–8°C range reveals local differences; its colors use a different range from the global and city maps.</p>
       </header>
       <div class="control us-control">
         <label for="us-season-select">Compare months in the US view</label>
@@ -209,6 +232,7 @@
       </div>
       <figure class="visual-panel" aria-labelledby="us-map-title">
         <h3 id="us-map-title">Warming across the contiguous US area</h3>
+        <p id="us-scale-note" class="scale-note"></p>
         <div id="us-map" class="chart-container">
           <p class="chart-placeholder">Loading the regional warming map…</p>
         </div>
@@ -219,25 +243,110 @@
       </figure>
     </section>
 
+    <section class="section" id="local-explore" aria-labelledby="local-title">
+      <header class="section-heading">
+        <p class="eyebrow">From the world to a place you know</p>
+        <h2 id="local-title">What does warming look like near your city?</h2>
+        <p>Start with San Diego or compare cities with some of the largest projected increases worldwide, then zoom out and explore anywhere.
+          The outlined cell shows the area represented by the model value, including land and ocean.
+          We chose a zoomable map to connect the global story to a familiar location; the cell outline makes the result’s geographic resolution visible.</p>
+      </header>
+      <div class="city-layout">
+        <figure class="visual-panel" aria-labelledby="local-map-title">
+          <h3 id="local-map-title">Find your place in a warming world</h3>
+          <div class="city-toolbar">
+            <div class="control"><label for="city-select">City reference point</label><select id="city-select" aria-describedby="city-ranking-note" disabled></select></div>
+            <div class="control"><label for="local-season">Months</label><select id="local-season" disabled>
+              <option value="annual">Annual average</option><option value="DJF">December–February</option>
+              <option value="MAM">March–May</option><option value="JJA">June–August</option><option value="SON">September–November</option>
+            </select></div>
+          </div>
+          <p class="data-note" id="city-ranking-note">The highlighted five have the highest annual increases among
+            <a href="https://www.geonames.org/about.html">GeoNames</a> city entries worldwide with at least 100,000 residents.
+            Rankings use each city’s model cell, and nearby cities can share a cell. Dropdown values always show annual change.</p>
+          <div class="local-map" id="local-map"><p class="chart-placeholder">Loading local warming explorer…</p></div>
+          <div class="zoom-controls" aria-label="Local map zoom controls">
+            <button type="button" id="local-zoom-in" disabled>Zoom in</button>
+            <button type="button" id="local-zoom-out" disabled>Zoom out</button>
+            <button type="button" id="local-world" disabled>World view</button>
+            <button type="button" id="local-focus" disabled>Focus selected cell</button>
+          </div>
+          <div id="local-legend" class="chart-legend" aria-label="Local temperature change legend"></div>
+          <figcaption>Drag to move, use the zoom buttons or pinch to zoom, and select any map cell.
+            Hold Ctrl while scrolling to zoom with a mouse wheel. Geographic zoom adds no climate detail.</figcaption>
+        </figure>
+        <aside class="local-results" aria-labelledby="local-place-title">
+          <p class="eyebrow">Your local model grid</p>
+          <h3 id="local-place-title">Near San Diego, CA</h3>
+          <p id="local-value" class="local-value" aria-live="polite"></p>
+          <p id="local-context" class="data-note"></p>
+          <section class="local-comparison-panel" aria-labelledby="local-comparison-title">
+            <h4 id="local-comparison-title">Put this change in context</h4>
+            <div id="local-comparison"></div>
+            <p id="local-comparison-insight" class="comparison-insight" aria-live="polite"></p>
+          </section>
+          <dl class="local-details" id="local-details"></dl>
+          <div id="local-season-chart" aria-label="Selected cell warming by season"></div>
+          <p id="local-season-insight" class="data-note"></p>
+          <p class="local-caution">This is a model grid value, not a precise city forecast. Coastal cells can include ocean,
+            and neighboring cities may share a cell. All values compare 2081–2100 with 1995–2014 under ACCESS-CM2 / SSP2-4.5.</p>
+          <details class="coordinate-picker"><summary>Explore coordinates anywhere</summary>
+            <form id="local-coordinate-form">
+              <label for="local-lat">Latitude (−90 to 90)</label><input id="local-lat" type="number" min="-90" max="90" step="any" value="32.72" required>
+              <label for="local-lon">Longitude (−180 to 180)</label><input id="local-lon" type="number" min="-180" max="180" step="any" value="-117.16" required>
+              <button type="submit" disabled>Explore coordinates</button>
+            </form>
+          </details>
+        </aside>
+      </div>
+    </section>
+
     <section class="section" id="time-trends" aria-labelledby="time-title">
       <header class="section-heading">
         <p class="eyebrow">Follow the change over time</p>
         <h2 id="time-title">How do regional warming trajectories diverge?</h2>
-        <p>The final story will compare regional time trends and let readers explore additional
-          time periods. This view is planned; the current map data compares the two fixed 20-year periods.</p>
+        <p>A 20 year mean describes a period’s average climate, but it hides the path to that average.
+          Follow annual warming from 2015 to 2100 and compare the global, tropical, and northern high latitude trajectories.
+          We chose lines to show how the regions change together over time. Thin annual lines retain yearly variation, while thicker smoothed lines make longer trends easier to follow.</p>
       </header>
-      <div id="trend-chart" class="chart-container">
-        <p class="chart-placeholder">Planned view: global, tropical, and northern high latitude warming
-          trajectories relative to each region’s 1995–2014 average.</p>
+      <div class="visual-panel trend-panel">
+        <div class="trend-controls">
+          <div class="control"><label for="trend-region">Regions</label><select id="trend-region" disabled>
+            <option value="all">Compare all regions</option><option value="global">Global</option>
+            <option value="north">Northern high latitudes (60–90°N)</option><option value="tropics">Tropics (23.5°S–23.5°N)</option>
+          </select></div>
+          <div class="control"><label for="trend-period">Highlight a comparison period</label><select id="trend-period" disabled>
+            <option value="2021">2021–2040</option><option value="2041">2041–2060</option>
+            <option value="2061">2061–2080</option><option value="2081" selected>2081–2100</option>
+          </select></div>
+          <label class="trend-toggle"><input id="trend-annual" type="checkbox" checked disabled> Show annual variation</label>
+        </div>
+        <div id="trend-legend" class="trend-legend" aria-label="Region line colors and patterns"></div>
+        <figure>
+          <div id="trend-chart" class="chart-container"><p class="chart-placeholder">Loading regional time series…</p></div>
+          <figcaption>Thin lines show annual means; thick lines show centered 11 year averages.
+            Smoothing uses complete windows and therefore spans 2020–2095. Dots and the readout always show annual values, even when thin lines are hidden.</figcaption>
+        </figure>
+        <label class="trend-year-control" for="trend-year">Inspect year: <output id="trend-year-output" for="trend-year">2090</output>
+          <input id="trend-year" type="range" min="2015" max="2100" step="1" value="2090" disabled>
+        </label>
+        <p id="trend-summary" class="data-note" aria-live="polite"></p>
+        <div id="trend-values" class="table-container"></div>
+        <p class="data-note">Area weighted land and ocean means, relative to each region’s own 1995–2014 baseline.
+          These exact tropical bounds differ from the broader 30° bands above. Changing the shaded period updates this chart’s summary, not the maps.</p>
       </div>
     </section>
 
     <section class="section takeaway" aria-labelledby="takeaway-title">
       <p class="eyebrow">What the average leaves out</p>
       <h2 id="takeaway-title">Warming is global. Its pattern is regional and seasonal.</h2>
-      <p>In this model and scenario, the global mean hides large differences between regions
-        and between seasons. Understanding that pattern starts with asking both
-        <em>where</em> and <em>when</em>.</p>
+      <p>The planet warms, but a global <strong>+2.80°C</strong> becomes <strong>+6.01°C</strong> across the northern high latitudes.
+        Even there, December–February warming is almost three times June–August warming.
+        To understand the change a place may face, look at <em>where</em> and <em>when</em> together.</p>
+      <p id="takeaway-local" class="takeaway-personal">Explore a city above to connect the global pattern to a familiar place.</p>
+      <p class="takeaway-design">The geographic maps, aligned regional comparisons, and local cell outline reveal differences that one global number cannot describe.
+        These findings describe ACCESS-CM2 under SSP2-4.5, comparing 2081–2100 with 1995–2014.</p>
+      <a class="button-link" href="#local-explore">Explore another place</a>
     </section>
 
     <section class="section methods" id="methods" aria-labelledby="methods-title">
@@ -253,6 +362,7 @@
         <div><dt>Calculation</dt><dd>Monthly temperatures weighted by days per month;
           regional and global averages weighted by cosine of latitude</dd></div>
       </dl>
+      <p id="map-color-method"></p>
       <p>The global map uses an Equal Earth projection to preserve relative geographic areas. Its original climate grid is 1.25° in latitude by 1.875° in longitude; the US view retains a rectangular projection. Twenty-year periods reduce the influence of individual unusually warm or cool years.
         Seasonal results pool the indicated months within each period; December–February is a
         climatological comparison, rather than a series of complete cross-year winters.
@@ -262,38 +372,19 @@
       <ul class="source-links">
         <li><a href="https://storage.googleapis.com/cmip6/cmip6-zarr-consolidated-stores.csv">CMIP6 source catalog</a></li>
         <li><a href="data/warming-grid.json">Map data and source metadata (JSON)</a></li>
+        <li><a href="data/regional-trends.json">Regional annual trends and comparison periods (JSON)</a></li>
         <li><a href="data/latitude-bands.json">Latitude-band data and source metadata (JSON)</a></li>
+        <li>City reference coordinates and recorded populations: <a href="https://www.geonames.org/about.html">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
+          <a href="data/city-warming-ranking.json">City ranking and selection method</a>. Recorded populations have different reference years; this ranks reference cells among city entries with at least 100,000 residents.</li>
         <li>Boundaries: <a href="https://github.com/topojson/world-atlas">Natural Earth via world-atlas</a> and <a href="https://github.com/topojson/us-atlas">US Census via us-atlas</a>.</li>
         <li><a href="https://github.com/jshiu004/dsc106-finalproject">Project repository and analysis notebook</a></li>
       </ul>
     </section>
 
-    <section class="section prototype-notes" id="prototype-notes" aria-labelledby="prototype-title">
-      <header class="section-heading">
-        <p class="eyebrow">Initial prototype · November 18, 2026</p>
-        <h2 id="prototype-title">Progress and design challenges</h2>
-      </header>
-      <article id="progress-writeup" aria-labelledby="progress-title">
-        <h3 id="progress-title">What have we done so far?</h3>
-        <p>We have selected ACCESS-CM2 monthly near surface air temperature data for the historical simulation and SSP2-4.5 scenario.
-          We have calculated projected warming between our 1995–2014 baseline and 2081–2100 comparison period using month length weighting.
-          Our notebook contains static global and US area maps, latitude comparisons, regional time trends, and a seasonal heatmap.
-          We have exported annual and seasonal warming for every model grid cell, along with area weighted latitude band and global summaries, and checked them against the notebook results.
-          We have built a guided scrolling story with linked global and latitude views, seasonal controls, a US area map, and a supporting data table, while time period exploration remains planned.</p>
-      </article>
-      <article id="challenge-writeup" aria-labelledby="challenge-title">
-        <h3 id="challenge-title">What will be the most challenging part to design, and why?</h3>
-        <p>The most challenging part will be linking global, latitude band, and US views so readers retain their geographic context as they explore.
-          A selected region must remain recognizable across maps and charts, even though each view summarizes the data differently.
-          Seasonal comparisons need a consistent color scale so a change in color reflects a change in warming rather than a rescaled legend.
-          Time period controls will also need clear labels that distinguish long term averages from individual years and preserve the historical baseline.
-          We will need to balance those interactions with concise annotations so readers discover what a global average hides without losing the main story.</p>
-      </article>
-    </section>
   </main>
 
   <footer class="site-footer">
-    <p>Beyond the Average · DSC 106 Final Project · Initial prototype</p>
+    <p>Beyond the Average · DSC 106 Final Project</p>
     <a href="#top">Back to the beginning</a>
   </footer>
 </body>
