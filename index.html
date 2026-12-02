@@ -10,6 +10,7 @@
   <script defer src="vendor/d3.min.js"></script>
   <script defer src="vendor/topojson-client.min.js"></script>
   <script defer src="vendor/scrollama.min.js"></script>
+  <script defer src="location-search.js"></script>
   <script defer src="main.js"></script>
 </head>
 <body>
@@ -105,13 +106,31 @@
           <article class="story-step" id="story-free" data-step="4">
             <p class="eyebrow">Your turn</p>
             <h3>What does the average hide where you look?</h3>
-            <p>Choose a season and latitude band, or select a bar or a location on the map.
-              Compare regions against the global average, then continue to the US view below.</p>
+            <p>Search for a place or select a point on the map to see its seasonal warming.
+              Use the latitude chart to compare larger regions against the global average.</p>
             <button class="step-button" type="button" data-show-step="4" disabled>Explore freely</button>
           </article>
         </div>
 
         <div class="story-visual" id="story-visual" aria-label="Linked warming explorer">
+          <form id="location-search" class="location-search" role="search" aria-label="Find a location">
+            <label for="location-input">Find a place</label>
+            <div class="location-search-row">
+              <div class="location-field">
+                <input id="location-input" type="search" role="combobox" aria-autocomplete="list"
+                  aria-expanded="false" aria-controls="location-results" aria-describedby="location-help"
+                  autocomplete="off" placeholder="City or latitude, longitude" disabled>
+                <ul id="location-results" role="listbox" aria-label="Matching places" hidden></ul>
+              </div>
+              <button type="submit" class="location-submit" disabled>Find</button>
+            </div>
+            <div class="location-help-row">
+              <span id="location-help">Search worldwide or enter decimal coordinates.</span>
+              <button type="button" id="location-example" class="location-link" disabled>Try San Diego</button>
+            </div>
+            <p id="location-search-status" role="status" class="location-search-status"></p>
+          </form>
+          <p id="location-at-a-glance" class="location-at-a-glance" aria-live="polite" hidden></p>
           <div class="explorer-toolbar">
             <div class="control">
               <label for="season-select">Months</label>
@@ -139,6 +158,15 @@
               <div id="warming-legend" class="chart-legend" aria-label="Temperature change legend"></div>
               <figcaption id="map-caption">Equal Earth projection · Land and ocean · 2081–2100 minus 1995–2014</figcaption>
             </figure>
+            <section id="location-profile" class="location-profile" aria-labelledby="location-profile-title" hidden>
+              <div class="location-profile-header">
+                <h3 id="location-profile-title">Seasonal warming</h3>
+                <button id="clear-location" type="button" class="location-link">Clear location</button>
+              </div>
+              <p id="location-coordinates"></p>
+              <div class="location-chart-key"><span class="location-bar-key">Selected grid cell</span><span class="location-dot-key">Global average</span></div>
+              <div id="location-seasons" aria-label="Compare seasonal projections"></div>
+            </section>
             <figure class="visual-panel" aria-labelledby="latitude-title">
               <h3 id="latitude-title">Compare latitudes</h3>
               <div id="latitude-chart" class="chart-container" aria-describedby="latitude-caption">
@@ -148,7 +176,7 @@
             </figure>
           </div>
           <p id="selection-summary" class="selection-summary" aria-live="polite"></p>
-          <p class="map-help">Latitude bands span 30°, not equal surface areas. Select a bar or map location to highlight its latitude band. Hover over the map for grid-cell values.</p>
+          <p class="map-help">Select a map point for its grid-cell values or a bar to highlight a 30° latitude band.</p>
         </div>
       </div>
     </section>
@@ -257,6 +285,8 @@
         Seasonal results pool the indicated months within each period; December–February is a
         climatological comparison, rather than a series of complete cross-year winters.
         A temperature difference of one kelvin equals a difference of one degree Celsius.</p>
+      <p>Location search uses <a href="https://www.geonames.org/export/">GeoNames</a> place names and coordinates
+        (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Each result shows the projection for the model grid cell containing the location.</p>
       <p>These findings describe one model realization under one scenario. They do not provide
         a range of model uncertainty, predict a specific future year, or describe every possible emissions pathway.</p>
       <ul class="source-links">

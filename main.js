@@ -12,12 +12,27 @@
     { season: 'JJA', region: northId },
     { season: 'annual', region: 'global' },
   ];
-  const state = { ...storyStates[0], step: 0, manual: false, usSeason: 'annual' };
+  const state = { ...storyStates[0], step: 0, manual: false, usSeason: 'annual', location: null };
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const compactLayout = matchMedia('(max-width: 56rem), (max-height: 50rem)');
-  let grid, summary, color, colorMax, chartMax, worldMap, usMap, chart, scroller;
+  let grid, summary, color, colorMax, chartMax, worldMap, usMap, chart, scroller, locationSearch;
   let bandRows, xScale, chartWidth = 0;
   const steps = [...document.querySelectorAll('.story-step')];
+
+  const formatDelta = value => `${value > 0 ? '+' : ''}${value.toFixed(2)}°C`;
+  const coordinates = (latitude, longitude) => `${Math.abs(latitude).toFixed(2)}°${latitude < 0 ? 'S' : 'N'}, ${Math.abs(longitude).toFixed(2)}°${longitude < 0 ? 'W' : 'E'}`;
+  function gridCellAt(latitude, longitude) {
+    const { latitudes, longitudes } = grid.grid;
+    const row = Math.max(0, Math.min(latitudes.length - 1, Math.floor((latitude + 90) / 1.25)));
+    const col = Math.max(0, Math.min(longitudes.length - 1, Math.floor((longitude + 180) / 1.875)));
+    return { index: row * longitudes.length + col, latitude: latitudes[row], longitude: longitudes[col] };
+  }
+
+  function selectLocation(place) {
+    const cell = gridCellAt(place.latitude, place.longitude);
+    const label = [place.name, place.region].filter(Boolean).join(', ') || coordinates(place.latitude, place.longitude);
+    explore({ region: 'global', location: { ...place, cell, label } });
+  }
 
   function fail(message, error) {
     $('#explorer-status').textContent = message;
@@ -78,6 +93,7 @@
       references.append('text').attr('class', 'geographic-label pole-label')
         .attr('text-anchor', 'middle').attr('x', x).attr('y', y + offset).text(label);
     }
+    const marker = overlay.append('g').attr('class', 'selected-location-marker');
 
 
     // Equal Earth parallels are horizontal. Precompute each screen pixel's original
@@ -136,7 +152,7 @@
       return layer;
     }
 
-    function update(season, region = 'global') {
+    function update(season, region = 'global', location = null) {
       tooltip.hidden = true;
       if (season !== currentSeason) {
         animation?.stop();
@@ -162,6 +178,13 @@
       const shaded = band ? [[-90, band.latitude_min], [band.latitude_max, 90]].filter(([lo, hi]) => hi > lo) : [];
       masks.selectAll('path').data(shaded).join('path').attr('class', 'outside-band').attr('d', ([lo, hi]) => bandPath(lo, hi));
       highlight.attr('visibility', band ? 'visible' : 'hidden').attr('d', band ? bandPath(band.latitude_min, band.latitude_max) : null);
+      const pin = marker.selectAll('g').data(location ? [location] : [], d => `${d.latitude},${d.longitude}`).join(enter => {
+        const point = enter.append('g');
+        point.append('circle').attr('class', 'location-halo').attr('r', 12);
+        point.append('circle').attr('class', 'location-dot').attr('r', 6);
+        return point;
+      });
+      pin.attr('transform', d => `translate(${projection([d.cell.longitude, d.cell.latitude])})`);
       canvas.attr('aria-label', `Equal Earth world map: ${seasons[season]} projected warming, 2081–2100 relative to 1995–2014. Land and ocean. The equator and both poles are labeled. Fixed scale 0 to ${colorMax}°C.${band ? ` Highlighted band: ${band.label}.` : ''} Use the latitude selector for a keyboard alternative.`);
     }
 
@@ -172,16 +195,14 @@
       if (!context.isPointInPath(sphere, px, py)) return null;
       const [longitude, latitude] = projection.invert([px, py]);
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(longitude) > 180 || Math.abs(latitude) > 90) return null;
-      const row = Math.min(rows - 1, Math.max(0, Math.floor((latitude + 90) / 1.25)));
-      const col = Math.min(columns - 1, Math.max(0, Math.floor((longitude + 180) / 1.875)));
-      return { row, col, latitude };
+      return { latitude, longitude };
     }
     canvas.on('pointermove', event => {
       const cell = locate(event);
       if (!cell || event.pointerType === 'touch') { tooltip.hidden = true; return; }
-      const latitude = grid.grid.latitudes[cell.row], longitude = grid.grid.longitudes[cell.col];
-      const value = grid.warming[currentSeason][cell.row * columns + cell.col];
-      tooltip.textContent = `${Math.abs(latitude).toFixed(2)}°${latitude < 0 ? 'S' : 'N'}, ${Math.abs(longitude).toFixed(2)}°${longitude < 0 ? 'W' : 'E'} · ${seasons[currentSeason]}: +${value.toFixed(2)}°C`;
+      const modelCell = gridCellAt(cell.latitude, cell.longitude);
+      const value = grid.warming[currentSeason][modelCell.index];
+      tooltip.textContent = `${coordinates(modelCell.latitude, modelCell.longitude)} · ${seasons[currentSeason]}: ${formatDelta(value)}`;
       tooltip.hidden = false;
       tooltip.style.left = `${Math.max(8, Math.min(event.clientX + 14, innerWidth - tooltip.offsetWidth - 8))}px`;
       tooltip.style.top = `${Math.max(8, Math.min(event.clientY + 14, innerHeight - tooltip.offsetHeight - 8))}px`;
@@ -189,8 +210,8 @@
     canvas.on('click', event => {
       const cell = locate(event);
       if (!cell) return;
-      const band = summary.bands.find(d => cell.latitude >= d.latitude_min && cell.latitude < d.latitude_max);
-      if (band) explore({ region: band.id });
+      locationSearch?.reset();
+      selectLocation(cell);
     });
     return { update };
   }
@@ -360,8 +381,52 @@
     $('#selection-summary').textContent = band
       ? `${band.label} · ${seasons[state.season]}: +${band.warming[state.season].toFixed(2)}°C · Global: +${global.toFixed(2)}°C`
       : `${seasons[state.season]} · Global average: +${global.toFixed(2)}°C`;
-    worldMap.update(state.season, state.region);
+    worldMap.update(state.season, state.region, state.location);
     updateChart();
+    renderLocation(global);
+  }
+
+  function renderLocation(global) {
+    const glance = $('#location-at-a-glance');
+    const profile = $('#location-profile');
+    const location = state.location;
+    glance.hidden = profile.hidden = !location;
+    if (!location) return;
+
+    const { label, cell } = location;
+    const current = grid.warming[state.season][cell.index];
+    const difference = current - global;
+    const comparison = Math.abs(difference) < .005 ? 'matches the global average'
+      : `${Math.abs(difference).toFixed(2)}°C ${difference > 0 ? 'above' : 'below'} the global average`;
+    glance.textContent = `${label} · ${seasons[state.season]} ${formatDelta(current)} · ${comparison}`;
+    $('#location-profile-title').textContent = `Seasonal warming near ${location.name || label}`;
+    $('#location-coordinates').textContent = `Model grid center ${coordinates(cell.latitude, cell.longitude)} · 1.25° × 1.875° cell · 2081–2100 versus 1995–2014`;
+
+    const monthLabels = { annual: 'Annual', DJF: 'Dec–Feb', MAM: 'Mar–May', JJA: 'Jun–Aug', SON: 'Sep–Nov' };
+    const values = Object.keys(seasons).map(key => ({ key, local: grid.warming[key][cell.index], global: summary.global[key] }));
+    const lower = Math.floor(Math.min(0, d3.min(values, d => d.local)));
+    const upper = Math.ceil(d3.max(values, d => Math.max(d.local, d.global)));
+    const position = d3.scaleLinear([lower, upper], [0, 100]);
+    const rows = d3.select('#location-seasons').selectAll('button').data(values, d => d.key).join(enter => {
+      const button = enter.append('button').attr('type', 'button').attr('class', 'location-season')
+        .on('click', (_, d) => explore({ season: d.key }));
+      button.append('span').attr('class', 'location-season-label');
+      const track = button.append('span').attr('class', 'location-track').attr('aria-hidden', 'true');
+      track.append('i').attr('class', 'location-zero');
+      track.append('i').attr('class', 'location-bar');
+      track.append('i').attr('class', 'location-reference');
+      button.append('strong').attr('class', 'location-season-value');
+      return button;
+    });
+    rows.attr('aria-pressed', d => String(d.key === state.season))
+      .attr('aria-label', d => `${seasons[d.key]}: ${formatDelta(d.local)} near ${label}, ${formatDelta(d.global)} globally. Show on map.`)
+      .attr('title', d => `Global average: ${formatDelta(d.global)}`);
+    rows.select('.location-season-label').text(d => monthLabels[d.key]);
+    rows.select('.location-season-value').text(d => formatDelta(d.local));
+    rows.select('.location-zero').style('left', position(0) + '%');
+    rows.select('.location-bar').style('left', d => position(Math.min(0, d.local)) + '%')
+      .style('width', d => Math.abs(position(d.local) - position(0)) + '%');
+    rows.select('.location-reference').style('left', d => position(d.global) + '%');
   }
 
   function explore(patch) {
@@ -371,7 +436,8 @@
 
   function setStory(index, scrollToStep = false) {
     state.step = Math.max(0, Math.min(steps.length - 1, index));
-    Object.assign(state, storyStates[state.step], { manual: false });
+    if (state.location) locationSearch?.reset();
+    Object.assign(state, storyStates[state.step], { manual: false, location: null });
     steps.forEach((step, i) => {
       step.classList.toggle('is-active', i === state.step);
       if (i === state.step) step.setAttribute('aria-current', 'step');
@@ -439,6 +505,12 @@
     usMap = createMap('#us-map', [-125, -66, 24, 50], countries, states);
     addLegend('#warming-legend'); addLegend('#us-legend');
     createChart();
+    if (window.initializeLocationSearch) locationSearch = window.initializeLocationSearch($('#location-search'), selectLocation);
+    $('#clear-location').addEventListener('click', () => {
+      locationSearch?.reset();
+      explore({ location: null });
+      $('#location-input').focus();
+    });
     function updateUS() {
       usMap.update(state.usSeason);
       $('#us-summary').textContent = `${seasons[state.usSeason]} · 2081–2100 relative to 1995–2014 · Same 0–${colorMax}°C scale as the global map.`;
