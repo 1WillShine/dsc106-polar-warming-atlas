@@ -6,11 +6,12 @@
   <meta name="description" content="Explore what a global average hides: regional and seasonal differences in projected warming from ACCESS-CM2 under SSP2-4.5.">
   <meta name="color-scheme" content="light">
   <title>Beyond the Average | Regional &amp; Seasonal Warming</title>
-  <link rel="stylesheet" href="style.css?v=20261202-uniform-root">
+  <link rel="stylesheet" href="style.css?v=20261202-local-search-review">
   <script defer src="vendor/d3.min.js"></script>
   <script defer src="vendor/topojson-client.min.js"></script>
   <script defer src="vendor/scrollama.min.js"></script>
-  <script defer src="main.js?v=20261202-uniform-root"></script>
+  <script defer src="location-search.js?v=20261202-local-search-review"></script>
+  <script defer src="main.js?v=20261202-local-search-review"></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to the story</a>
@@ -247,15 +248,33 @@
       <header class="section-heading">
         <p class="eyebrow">From the world to a place you know</p>
         <h2 id="local-title">What does warming look like near your city?</h2>
-        <p>Start with San Diego or compare cities with some of the largest projected increases worldwide, then zoom out and explore anywhere.
+        <p>Start with San Diego, search for your city anywhere in the world, or try one of the reference cities. Then zoom out and explore another place.
           The outlined cell shows the area represented by the model value, including land and ocean.
           We chose a zoomable map to connect the global story to a familiar location; the cell outline makes the result’s geographic resolution visible.</p>
       </header>
       <div class="city-layout">
         <figure class="visual-panel" aria-labelledby="local-map-title">
           <h3 id="local-map-title">Find your place in a warming world</h3>
+          <form id="location-search" class="location-search" role="search" aria-label="Find a location">
+            <label for="location-input">Find a place</label>
+            <div class="location-search-row">
+              <div class="location-field">
+                <input id="location-input" type="search" role="combobox" aria-autocomplete="list"
+                  aria-expanded="false" aria-controls="location-results" aria-describedby="location-help"
+                  autocomplete="off" placeholder="City or latitude, longitude" disabled>
+                <ul id="location-results" role="listbox" aria-label="Matching places" hidden></ul>
+              </div>
+              <button type="submit" class="location-submit" disabled>Find</button>
+            </div>
+            <div class="location-help-row">
+              <span id="location-help">Search worldwide or enter decimal coordinates.</span>
+              <button type="button" id="location-example" class="location-link" disabled>Reset to San Diego</button>
+            </div>
+            <p id="location-search-status" role="status" class="location-search-status"></p>
+          </form>
+
           <div class="city-toolbar">
-            <div class="control"><label for="city-select">City reference point</label><select id="city-select" aria-describedby="city-ranking-note" disabled></select></div>
+            <div class="control"><label for="city-select">Or try a city reference point</label><select id="city-select" aria-describedby="city-ranking-note" disabled></select></div>
             <div class="control"><label for="local-season">Months</label><select id="local-season" disabled>
               <option value="annual">Annual average</option><option value="DJF">December–February</option>
               <option value="MAM">March–May</option><option value="JJA">June–August</option><option value="SON">September–November</option>
@@ -286,7 +305,14 @@
             <p id="local-comparison-insight" class="comparison-insight" aria-live="polite"></p>
           </section>
           <dl class="local-details" id="local-details"></dl>
-          <div id="local-season-chart" aria-label="Selected cell warming by season"></div>
+          <section id="location-profile" class="local-season-profile" aria-labelledby="location-profile-title">
+            <h4 id="location-profile-title">Same cell, different months</h4>
+            <p class="data-note">Choose a row to show those months on the map.</p>
+            <div class="location-chart-key"><span class="location-bar-key">Model cell</span><span class="location-dot-key">Global average</span></div>
+            <div class="season-value-headings" aria-hidden="true"><span>Months</span><span>Cell</span><span>Global</span></div>
+            <div id="location-seasons" aria-label="Compare selected cell and global seasonal warming"></div>
+            <p id="local-season-axis" class="data-note"></p>
+          </section>
           <p id="local-season-insight" class="data-note"></p>
           <p class="local-caution">This is a model grid value, not a precise city forecast. Coastal cells can include ocean,
             and neighboring cities may share a cell. All values compare 2081–2100 with 1995–2014 under ACCESS-CM2 / SSP2-4.5.</p>
@@ -367,6 +393,8 @@
         Seasonal results pool the indicated months within each period; December–February is a
         climatological comparison, rather than a series of complete cross-year winters.
         A temperature difference of one kelvin equals a difference of one degree Celsius.</p>
+      <p>Location search uses <a href="https://www.geonames.org/export/">GeoNames</a> place names and coordinates
+        (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Each result shows the projection for the model grid cell containing the location.</p>
       <p>These findings describe one model realization under one scenario. They do not provide
         a range of model uncertainty, predict a specific future year, or describe every possible emissions pathway.</p>
       <ul class="source-links">

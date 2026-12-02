@@ -301,6 +301,47 @@ body { background: linear-gradient(135deg, #1c100e 0%, #2b1510 48%, #451b12 100%
 .geographic-label { fill: #351b16; stroke: #fff5e5; stroke-width: 6px; paint-order: stroke fill; stroke-linejoin: round; font: 600 32px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 @media (max-width: 42rem) { .geographic-label { font-size: 42px; } }
 
+/* Place search and the seasonal comparison use the explorer's light panel palette. */
+.location-search { margin-bottom: .8rem; }
+.location-search label { display: block; margin-bottom: .25rem; font-weight: 700; font-size: .875rem; }
+.location-search-row { display: flex; gap: .45rem; }
+.location-field { position: relative; flex: 1; min-width: 0; }
+#location-input, .location-submit {
+  min-height: 2.75rem; border: 1px solid #a67b68; border-radius: 3px; font-size: 1rem;
+}
+#location-input { width: 100%; padding: .5rem .75rem; background: var(--paper); color: var(--ink); }
+#location-input::placeholder { color: var(--muted); opacity: 1; }
+.location-submit { padding: .5rem .85rem; background: var(--accent-dark); color: #fffaf3; font-weight: 700; }
+.location-submit:hover:enabled { background: #602017; }
+.location-help-row { display: flex; flex-wrap: wrap; column-gap: .6rem; align-items: center; margin-top: .25rem; }
+#location-help, .location-search-status { font-size: .8125rem; color: var(--muted); }
+.location-search-status { margin: .25rem 0 0; }
+.location-search-status:empty { display: none; }
+.location-link { border: 0; background: none; padding: .2rem 0; color: var(--accent-dark); font-size: .875rem; font-weight: 700; text-decoration: underline; text-underline-offset: .17em; }
+#location-results {
+  position: absolute; z-index: 10; inset: calc(100% + .25rem) 0 auto;
+  padding: .25rem; margin: 0; list-style: none; max-height: min(15rem, 40vh);
+  overflow-y: auto; overscroll-behavior: contain; border: 1px solid #a67b68; border-radius: 4px;
+  background: var(--paper); box-shadow: 0 7px 19px #351b1630;
+}
+#location-results li { display: grid; padding: .5rem; cursor: pointer; border-radius: 3px; overflow-wrap: anywhere; }
+#location-results li:hover, #location-results [aria-selected=true] { background: var(--tint); }
+#location-results li span { color: var(--muted); font-size: .8125rem; }
+.location-chart-key { margin: .3rem 0; color: var(--muted); font-size: .8125rem; }
+.location-chart-key { display: flex; gap: .35rem 1rem; flex-wrap: wrap; }
+.location-chart-key span::before { display: inline-block; margin-right: .3rem; vertical-align: .08em; content: ""; }
+.location-bar-key::before { width: .75rem; height: .4rem; background: #c16d41; }
+.location-dot-key::before { width: .45rem; height: .45rem; border-radius: 50%; background: #3a241d; }
+.location-season { display: grid; grid-template-columns: 4.3rem 1fr 4rem; align-items: center; gap: .45rem; width: 100%; padding: .35rem .4rem; border: 1px solid transparent; border-radius: 3px; background: transparent; text-align: left; font-size: .8125rem; }
+.location-season:hover, .location-season[aria-pressed=true] { background: var(--tint); border-color: var(--line); }
+.location-season-value { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.location-track { position: relative; height: .65rem; margin-inline: .2rem; background: var(--surface); border-radius: 3px; }
+.location-track i { position: absolute; top: 50%; transform: translateY(-50%); }
+.location-zero { height: .78rem; width: 1px; background: #a38373; }
+.location-bar { height: .46rem; border-radius: 2px; background: #c16d41; transition: left .25s ease, width .25s ease; }
+.location-season[aria-pressed=true] .location-bar { background: var(--accent); }
+.location-reference { height: .55rem; width: .55rem; margin-left: -.275rem; border: 1px solid var(--paper); border-radius: 50%; background: #3a241d; transition: left .25s ease; }
+
 /* Local exploration preserves the native climate grid at every zoom level. */
 .city-layout { display:grid;grid-template-columns:minmax(0,1.7fr) minmax(17rem,1fr);gap:1.5rem;align-items:start; }
 .city-toolbar {display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem;}
@@ -324,13 +365,6 @@ body { background: linear-gradient(135deg, #1c100e 0%, #2b1510 48%, #451b12 100%
 .local-details {margin-top:1rem;font-size:.875rem;}
 .local-details dt {font-weight:650;}
 .local-details dd {color:var(--muted);margin-bottom:.75rem;}
-#local-season-chart table {font-size:.9375rem;white-space:normal;}
-#local-season-chart caption {padding:.75rem 0;}
-#local-season-chart th,#local-season-chart td {padding:.5rem .25rem;}
-#local-season-chart tbody tr:first-child {background:none;}
-#local-season-chart tbody tr:first-child th,#local-season-chart tbody tr:first-child td {font-weight:400;color:var(--ink);}
-#local-season-chart .active-season {background:var(--tint) !important;}
-#local-season-chart .active-season th,#local-season-chart .active-season td {font-weight:700 !important;color:var(--accent-dark) !important;}
 .local-caution {font-size:.875rem;color:var(--muted);margin:1rem 0;}
 .coordinate-picker {font-size:.9375rem;}
 .coordinate-picker summary {cursor:pointer;color:var(--accent);min-height:2.75rem;}
@@ -437,3 +471,24 @@ body { background: linear-gradient(135deg, #1c100e 0%, #2b1510 48%, #451b12 100%
 .legend-ticks {position:relative;display:block;height:1.5rem;line-height:1.5;}
 .legend-ticks > span {position:absolute;top:0;white-space:nowrap;font-variant-numeric:tabular-nums;}
 .scale-transform-note {margin:.2rem 0 .5rem;color:var(--muted);font-size:.875rem;line-height:1.5;}
+
+/* Search belongs to the local explorer; seasonal rows retain both exact values. */
+#local-explore .location-search {margin-bottom:1.25rem;}
+#local-explore #location-help,#local-explore .location-search-status {font-size:.875rem;}
+#local-explore .location-link {min-height:2.5rem;}
+.local-results h3 {overflow-wrap:anywhere;}
+.local-season-profile {margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--line);}
+.local-season-profile h4 {font-size:1rem;margin:0 0 .5rem;}
+.local-season-profile .location-chart-key {font-size:.875rem;margin:.75rem 0;}
+.season-value-headings,.local-season-profile .location-season {display:grid;grid-template-columns:minmax(4rem,1fr) 4rem 4rem;column-gap:.5rem;}
+.season-value-headings {padding:.35rem;font-size:.875rem;color:var(--muted);}
+.season-value-headings > :not(:first-child) {text-align:right;}
+.local-season-profile .location-season {padding:.5rem .35rem;row-gap:.25rem;font-size:.9375rem;}
+.location-global-value {text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted);}
+.local-season-profile .location-track {grid-column:1 / -1;display:block;height:.7rem;margin:.1rem .2rem .15rem;}
+.local-season-profile .location-season-value {font-size:.9375rem;}
+.local-season-profile .location-season:focus-visible {outline:2px solid var(--focus);outline-offset:1px;}
+#local-season-axis {font-size:.875rem;}
+.local-season-profile .location-season[aria-pressed=true] {border-color:var(--accent);}
+.local-season-profile .location-season[aria-pressed=true] .location-season-label {font-weight:700;color:var(--accent-dark);}
+#local-explore #location-results li span {font-size:.875rem;}

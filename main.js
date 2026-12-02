@@ -23,6 +23,15 @@
   let bandRows, xScale, chartWidth = 0;
   const steps = [...document.querySelectorAll('.story-step')];
 
+  const formatDelta = value => `${value > 0 ? '+' : ''}${value.toFixed(2)}°C`;
+  const coordinates = (latitude, longitude) => `${Math.abs(latitude).toFixed(2)}°${latitude < 0 ? 'S' : 'N'}, ${Math.abs(longitude).toFixed(2)}°${longitude < 0 ? 'W' : 'E'}`;
+  function gridCellAt(latitude, longitude) {
+    const { latitudes, longitudes } = grid.grid;
+    const row = Math.max(0, Math.min(latitudes.length - 1, Math.floor((latitude + 90) / 1.25)));
+    const col = Math.max(0, Math.min(longitudes.length - 1, Math.floor((longitude + 180) / 1.875)));
+    return { index: row * longitudes.length + col, latitude: latitudes[row], longitude: longitudes[col] };
+  }
+
   function fail(message, error) {
     $('#explorer-status').textContent = message;
     $('#explorer-status').classList.add('load-error');
@@ -198,16 +207,14 @@
       if (!context.isPointInPath(sphere, px, py)) return null;
       const [longitude, latitude] = projection.invert([px, py]);
       if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(longitude) > 180 || Math.abs(latitude) > 90) return null;
-      const row = Math.min(rows - 1, Math.max(0, Math.floor((latitude + 90) / 1.25)));
-      const col = Math.min(columns - 1, Math.max(0, Math.floor((longitude + 180) / 1.875)));
-      return { row, col, latitude };
+      return { latitude, longitude };
     }
     canvas.on('pointermove', event => {
       const cell = locate(event);
       if (!cell || event.pointerType === 'touch') { tooltip.hidden = true; return; }
-      const latitude = grid.grid.latitudes[cell.row], longitude = grid.grid.longitudes[cell.col];
-      const value = grid.warming[currentSeason][cell.row * columns + cell.col];
-      tooltip.textContent = `${Math.abs(latitude).toFixed(2)}°${latitude < 0 ? 'S' : 'N'}, ${Math.abs(longitude).toFixed(2)}°${longitude < 0 ? 'W' : 'E'} · ${seasons[currentSeason]}: ${formatWarming(value)}°C`;
+      const modelCell = gridCellAt(cell.latitude, cell.longitude);
+      const value = grid.warming[currentSeason][modelCell.index];
+      tooltip.textContent = `${coordinates(modelCell.latitude, modelCell.longitude)} · ${seasons[currentSeason]}: ${formatDelta(value)}`;
       tooltip.hidden = false;
       tooltip.style.left = `${Math.max(8, Math.min(event.clientX + 14, innerWidth - tooltip.offsetWidth - 8))}px`;
       tooltip.style.top = `${Math.max(8, Math.min(event.clientY + 14, innerHeight - tooltip.offsetHeight - 8))}px`;
@@ -395,7 +402,7 @@
             return `${name} · ${formatWarming(grid.warming.annual[row * cols + column])}°C annual`;
           });
       });
-    picker.append('option').attr('value', 'custom').text('Selected map location').attr('disabled', true);
+    picker.append('option').attr('value', 'custom').text('Selected location').attr('disabled', true);
     picker.property('value', '0');
     const host = d3.select('#local-map'); host.selectAll('*').remove();
     const svg = host.append('svg').attr('viewBox', `0 0 ${width} ${height}`).attr('role', 'img')
@@ -442,7 +449,10 @@
         row.append('line').attr('class', 'comparison-track'); row.append('rect').attr('height', 12).attr('rx', 2);
         return row;
       }).attr('class', entry => `comparison-row comparison-${entry.id}`).attr('transform', (_, i) => `translate(0,${i * rowHeight})`);
-      rows.select('.comparison-label').attr('x', 0).attr('y', 17).text(entry => entry.label);
+      rows.select('.comparison-label').attr('x', 0).attr('y', 17).text(entry => {
+        const maximumLength = Math.max(10, Math.floor((width - 85) / 7.8));
+        return entry.label.length > maximumLength ? entry.label.slice(0, maximumLength - 1) + '…' : entry.label;
+      });
       rows.select('.comparison-value').attr('x', width).attr('y', 17).attr('text-anchor', 'end').text(entry => `${formatWarming(entry.value)}°C`);
       rows.select('.comparison-track').attr('x1', x.range()[0]).attr('x2', x.range()[1]).attr('y1', 36).attr('y2', 36);
       rows.select('rect').attr('x', entry => x(Math.min(0, entry.value))).attr('y', 30).attr('width', entry => Math.abs(x(entry.value) - x(0))).style('fill', entry => entry.value < 0 ? '#5797bd' : null);
@@ -495,6 +505,7 @@
     }
     function renderLocal() {
       const cell = selectedCell(), value = grid.warming[localSeason][cell.index];
+      $('#local-season').value = localSeason;
       const band = summary.bands.find(d => cell.lat >= d.latitude_min && cell.lat < d.latitude_max);
       $('#local-place-title').textContent = selected.name ? `Model grid near ${selected.name}` : 'Selected model grid';
       $('#local-value').textContent = `${formatWarming(value)}°C`;
@@ -503,6 +514,7 @@
       const details = [
         ['Grid center', `${formatCoord(cell.lat, 'N', 'S')}, ${formatCoord(cell.lon, 'E', 'W')}`],
         ['Approximate footprint', `${Math.round(kmNS)} km north–south × ${Math.round(kmEW)} km east–west`],
+        ['Model resolution', '1.25° latitude × 1.875° longitude'],
       ];
       d3.select('#local-details').selectAll('div').data(details).join('div').each(function(d) {
         const row = d3.select(this); row.selectAll('dt').data([d[0]]).join('dt').text(v => v);
@@ -513,17 +525,37 @@
       const point = projection([selected.longitude, selected.latitude]);
       marker.attr('cx', point[0]).attr('cy', point[1]).attr('r', 7 / transform.k);
       label.attr('x', point[0]).attr('y', point[1]).attr('font-size', labelSize() / transform.k)
-        .attr('dx', 12 / transform.k).attr('dy', -12 / transform.k).text(selected.name || 'Selected location');
-      const rows = Object.keys(seasons).map(key => ({ key, label: seasons[key], value: grid.warming[key][cell.index] }));
-      const table = d3.select('#local-season-chart').selectAll('table').data([null]).join('table');
-      table.selectAll('caption').data([null]).join('caption').text('Same cell, different months (°C)');
-      table.selectAll('tbody').data([null]).join('tbody').selectAll('tr').data(rows, d => d.key).join('tr')
-        .classed('active-season', d => d.key === localSeason).each(function(d) {
-          d3.select(this).selectAll('th').data([d]).join('th').attr('scope', 'row').text(v => v.label);
-          d3.select(this).selectAll('td').data([d]).join('td').text(v => `${formatWarming(v.value)}`);
-        });
-      $('#local-lat').value = selected.latitude.toFixed(2); $('#local-lon').value = selected.longitude.toFixed(2);
-      svg.attr('aria-label', `${$('#local-place-title').textContent}: ${seasons[localSeason]} warming ${formatWarming(value)}°C. Outlined cell centered at ${cell.lat}, ${cell.lon}. Use city or coordinate controls to select a location.`);
+        .attr('dx', 12 / transform.k).attr('dy', -12 / transform.k).text(selected.name ? selected.name.split(',')[0] : 'Selected location');
+      const rows = Object.keys(seasons).map(key => ({ key, label: seasons[key], value: grid.warming[key][cell.index], global: summary.global[key] }));
+      const lower = Math.floor(Math.min(0, d3.min(rows, row => row.value)));
+      const upper = Math.ceil(d3.max(rows, row => Math.max(row.value, row.global)));
+      const position = d3.scaleLinear().domain([lower, upper]).range([0, 100]);
+      const monthLabels = { annual: 'Annual', DJF: 'Dec–Feb', MAM: 'Mar–May', JJA: 'Jun–Aug', SON: 'Sep–Nov' };
+      const seasonRows = d3.select('#location-seasons').selectAll('button').data(rows, row => row.key).join(enter => {
+        const button = enter.append('button').attr('type', 'button').attr('class', 'location-season')
+          .on('click', (_, row) => { touched = true; localSeason = row.key; renderLocal(); });
+        button.append('span').attr('class', 'location-season-label');
+        button.append('strong').attr('class', 'location-season-value');
+        button.append('span').attr('class', 'location-global-value');
+        const track = button.append('span').attr('class', 'location-track').attr('aria-hidden', 'true');
+        track.append('i').attr('class', 'location-zero');
+        track.append('i').attr('class', 'location-bar');
+        track.append('i').attr('class', 'location-reference');
+        return button;
+      });
+      seasonRows.attr('aria-pressed', row => String(row.key === localSeason))
+        .attr('aria-label', row => `${row.label}: ${formatWarming(row.value)}°C near ${selected.name || 'the selected location'}, ${formatWarming(row.global)}°C globally. Show these months on the local map.`);
+      seasonRows.select('.location-season-label').text(row => monthLabels[row.key]);
+      seasonRows.select('.location-season-value').text(row => `${formatWarming(row.value)}°C`);
+      seasonRows.select('.location-global-value').text(row => `${formatWarming(row.global)}°C`);
+      seasonRows.select('.location-zero').style('left', `${position(0)}%`);
+      seasonRows.select('.location-bar').style('left', row => `${position(Math.min(0, row.value))}%`)
+        .style('width', row => `${Math.abs(position(row.value) - position(0))}%`)
+        .style('background-color', row => row.value < 0 ? '#5797bd' : null);
+      seasonRows.select('.location-reference').style('left', row => `${position(row.global)}%`);
+      $('#local-season-axis').textContent = `Shared linear bar axis: ${lower} to ${upper}°C`;
+      $('#local-lat').value = String(selected.latitude); $('#local-lon').value = String(selected.longitude);
+      svg.attr('aria-label', `${$('#local-place-title').textContent}: ${seasons[localSeason]} warming ${formatWarming(value)}°C. Outlined cell centered at ${cell.lat}, ${cell.lon}. Use search, city presets, or coordinate controls to select a location.`);
       d3.select('#local-legend .cooling-key').attr('hidden', grid.warming[localSeason].some(value => value < 0) ? null : true);
       drawLocalComparison();
       const strongest = d3.greatest(rows.filter(row => row.key !== 'annual'), row => row.value);
@@ -531,9 +563,22 @@
       $('#takeaway-local').textContent = `Near ${selected.name || 'your selected location'}, this model projects ${formatWarming(value)}°C for ${localSeason === 'annual' ? 'the annual average' : seasons[localSeason]}, compared with ${formatWarming(summary.global[localSeason])}°C globally. A familiar place makes the global pattern concrete.`;
       paintSeason();
     }
+    function choosePlace(place, preset = 'custom', zoomToPlace = true) {
+      touched = true;
+      selected = { name: place.name || null, latitude: place.latitude, longitude: place.longitude };
+      picker.property('value', preset);
+      localSearch?.setPlace(selected);
+      renderLocal();
+      if (zoomToPlace) focus();
+    }
+    const localSearch = window.initializeLocationSearch($('#location-search'), place => {
+      const name = [place.name, place.region].filter(Boolean).join(', ');
+      choosePlace({ name, latitude: place.latitude, longitude: place.longitude });
+    });
+    localSearch.setPlace(selected);
     picker.on('change', event => {
-      touched = true; const city = cities[Number(event.target.value)];
-      selected = { name: city[0], latitude: city[1], longitude: city[2] }; renderLocal(); focus();
+      const city = cities[Number(event.target.value)];
+      choosePlace({ name: city[0], latitude: city[1], longitude: city[2] }, event.target.value);
     });
     $('#local-season').addEventListener('change', event => { touched = true; localSeason = event.target.value; renderLocal(); });
     svg.on('click', event => {
@@ -542,13 +587,11 @@
       const [px, py] = transform.invert(d3.pointer(event, svg.node()));
       if (px < 0 || px > width || py < 0 || py > height) return;
       const [longitude, latitude] = projection.invert([px, py]);
-      selected = { name: null, longitude: Math.max(-180, Math.min(180, longitude)), latitude: Math.max(-90, Math.min(90, latitude)) };
-      picker.property('value', 'custom'); renderLocal();
+      choosePlace({ longitude: Math.max(-180, Math.min(180, longitude)), latitude: Math.max(-90, Math.min(90, latitude)) }, 'custom', false);
     });
     $('#local-coordinate-form').addEventListener('submit', event => {
       event.preventDefault(); touched = true;
-      selected = { name: null, latitude: Number($('#local-lat').value), longitude: Number($('#local-lon').value) };
-      picker.property('value', 'custom'); renderLocal(); focus();
+      choosePlace({ latitude: Number($('#local-lat').value), longitude: Number($('#local-lon').value) });
     });
     for (const [id, factor] of [['local-zoom-in', 1.6], ['local-zoom-out', 1 / 1.6]]) {
       $(`#${id}`).addEventListener('click', () => {
