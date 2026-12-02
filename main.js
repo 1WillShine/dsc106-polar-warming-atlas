@@ -66,6 +66,19 @@
     const masks = globe.append('g');
     const highlight = globe.append('path').attr('class', 'band-highlight').attr('visibility', 'hidden');
     overlay.append('path').attr('d', spherePath).attr('class', 'sphere-outline');
+    const references = overlay.append('g').attr('class', 'geographic-references');
+    const equatorLeft = projection([-180, 0]), equatorRight = projection([180, 0]);
+    references.append('line').attr('class', 'equator-reference')
+      .attr('x1', equatorLeft[0]).attr('x2', equatorRight[0])
+      .attr('y1', equatorLeft[1]).attr('y2', equatorRight[1]);
+    references.append('text').attr('class', 'geographic-label equator-label')
+      .attr('x', equatorLeft[0] + 22).attr('y', equatorLeft[1] - 12).text('Equator · 0°');
+    for (const [latitude, label, offset] of [[90, 'North Pole · 90°N', 30], [-90, 'South Pole · 90°S', -12]]) {
+      const [x, y] = projection([0, latitude]);
+      references.append('text').attr('class', 'geographic-label pole-label')
+        .attr('text-anchor', 'middle').attr('x', x).attr('y', y + offset).text(label);
+    }
+
 
     // Equal Earth parallels are horizontal. Precompute each screen pixel's original
     // grid cell once, sampling the inverse projection at the pixel center.
@@ -149,7 +162,7 @@
       const shaded = band ? [[-90, band.latitude_min], [band.latitude_max, 90]].filter(([lo, hi]) => hi > lo) : [];
       masks.selectAll('path').data(shaded).join('path').attr('class', 'outside-band').attr('d', ([lo, hi]) => bandPath(lo, hi));
       highlight.attr('visibility', band ? 'visible' : 'hidden').attr('d', band ? bandPath(band.latitude_min, band.latitude_max) : null);
-      canvas.attr('aria-label', `Equal Earth world map: ${seasons[season]} projected warming, 2081–2100 relative to 1995–2014. Land and ocean. Fixed scale 0 to ${colorMax}°C.${band ? ` Highlighted band: ${band.label}.` : ''} Use the latitude selector for a keyboard alternative.`);
+      canvas.attr('aria-label', `Equal Earth world map: ${seasons[season]} projected warming, 2081–2100 relative to 1995–2014. Land and ocean. The equator and both poles are labeled. Fixed scale 0 to ${colorMax}°C.${band ? ` Highlighted band: ${band.label}.` : ''} Use the latitude selector for a keyboard alternative.`);
     }
 
     function locate(event) {

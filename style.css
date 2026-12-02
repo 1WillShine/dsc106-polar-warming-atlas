@@ -295,3 +295,8 @@ body { background: linear-gradient(135deg, #1c100e 0%, #2b1510 48%, #451b12 100%
 .equal-earth-frame { background: #2b1712; border-radius: 4px; overflow: hidden; }
 .map-frame .sphere-outline { fill: none; stroke: #d0a887; stroke-width: 1; vector-effect: non-scaling-stroke; }
 .equal-earth-frame .band-highlight { stroke: #58271a; stroke-width: 1.75; }
+
+/* Geographic references stay above selection masks and never intercept map input. */
+.equator-reference { stroke: #462218; stroke-width: 1.2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.geographic-label { fill: #351b16; stroke: #fff5e5; stroke-width: 6px; paint-order: stroke fill; stroke-linejoin: round; font: 600 32px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+@media (max-width: 42rem) { .geographic-label { font-size: 42px; } }
