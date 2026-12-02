@@ -140,3 +140,8 @@ Trial checks: JavaScript syntax and whitespace checks passed. Browser validation
 ## Consistent map transform and simpler US controls — December 2
 
 Square root color mapping is now applied to every temperature map: global and city views retain 0–20+°C, while the US map uses square root colors over its fixed 0–8°C regional range. The US global-scale toggle was removed at the user's request. Its legend has actual Celsius ticks at square root positions (0, 1, 2, 4, 8), and the range badge/caption explicitly distinguish its regional range from the other maps. Bars, seasonal dot comparisons, and time-series temperature axes remain linear for accurate positional comparisons. Changing `sharedColorExponent` to `1` restores linear colors on every map.
+
+
+## Final map scale decision — December 2
+
+All three maps now share one 0–20+°C square root color scale, including the US map. Equal colors therefore represent equal warming across geographic views and seasons. The separate 0–8°C regional range and its calculation have been removed, and the scale toggle stays removed. This supersedes the earlier regional-scale experiments. All legends use the same actual-Celsius ticks and square root positions (0, 1, 4, 9, 20+); exact readouts and the other charts' linear axes are unchanged.

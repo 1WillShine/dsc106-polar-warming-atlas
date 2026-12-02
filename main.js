@@ -826,35 +826,22 @@
     const warmingScale = warmingPalette(colorMax);
     color = value => value < 0 ? '#9ecae1' : warmingScale(value);
     $('#map-color-method').textContent = sharedColorExponent === 1
-      ? 'All map colors use a linear scale: 0–20+°C globally and in the city explorer, and 0–8°C for the US map.'
-      : 'Global and city map colors use a square root 0–20+°C scale to make lower warming differences easier to distinguish. Celsius ticks mark their nonlinear positions on the legend. Values at or above 20°C share the darkest color; exact readouts remain unchanged. The US map uses the same square root transform with a tighter 0–8°C range, fixed across seasons. Its colors cannot be compared directly with the 0–20+°C maps. Bars, seasonal dots, and time series retain linear temperature axes.';
+      ? 'All three maps share the same linear 0–20+°C color scale, fixed across regions and seasons.'
+      : 'All three maps share the same square root 0–20+°C color scale, fixed across regions and seasons, so equal colors represent equal warming. Celsius ticks mark their nonlinear positions on the legend. Values at or above 20°C share the darkest color; exact readouts remain unchanged. Bars, seasonal dots, and time series retain linear temperature axes.';
     chartMax = Math.ceil(d3.max(summary.bands, band => d3.max(Object.values(band.warming))) / 2) * 2;
     d3.select('#region-select').selectAll('option').data([{ id: 'global', label: 'All latitudes' }, ...[...summary.bands].reverse()], d => d?.id)
       .join('option').attr('value', d => d.id).text(d => d.label);
     worldMap = createWorldMap(countries);
     usMap = createMap('#us-map', usBounds, countries, states);
-    // Include every grid cell intersecting the displayed window, across all seasons.
-    const [west, east, south, north] = usBounds;
-    const usIndices = [];
-    grid.grid.latitudes.forEach((latitude, row) => {
-      if (latitude + .625 <= south || latitude - .625 >= north) return;
-      grid.grid.longitudes.forEach((longitude, column) => {
-        if (longitude + .9375 > west && longitude - .9375 < east) usIndices.push(row * grid.grid.longitudes.length + column);
-      });
-    });
-    const usMaximum = d3.max(Object.values(grid.warming), values => d3.max(usIndices, index => values[index]));
-    const usColorMax = Math.ceil(usMaximum / 2) * 2;
     addLegend('#warming-legend');
     createChart();
     createSeasonComparison();
     function updateUS() {
-      const maximum = usColorMax;
-      const scale = warmingPalette(maximum);
-      usMap.update(state.usSeason, 'global', maximum);
+      usMap.update(state.usSeason);
       d3.select('#us-legend').selectAll('*').remove();
-      addLegend('#us-legend', { showCooling: false, maximum, scale });
-      $('#us-scale-note').textContent = `Regional ${sharedColorExponent === 1 ? 'linear' : 'square root'} scale · 0–${maximum}°C`;
-      $('#us-summary').textContent = `${seasons[state.usSeason]} · 2081–2100 relative to 1995–2014. The regional scale stays fixed across seasons. These colors use a different range from the global and city maps.`;
+      addLegend('#us-legend', { showCooling: false });
+      $('#us-scale-note').textContent = `Shared ${sharedColorExponent === 1 ? 'linear' : 'square root'} scale · 0–${colorMax}+°C`;
+      $('#us-summary').textContent = `${seasons[state.usSeason]} · 2081–2100 relative to 1995–2014. The same color represents the same warming on all three maps. The scale stays fixed across seasons.`;
     }
     $('#us-season-select').addEventListener('change', event => { state.usSeason = event.target.value; updateUS(); });
     ['#season-select', '#region-select', '#us-season-select'].forEach(selector => { $(selector).disabled = false; });
