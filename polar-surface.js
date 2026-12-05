@@ -22,7 +22,7 @@
     const labels = svg.append('g');
 
 
-    const yearControl = $('#spatial-year'), latitudeControl = $('#spatial-latitude'), viewControl = $('#spatial-angle');
+    const yearControl = $('#spatial-year'), latitudeControl = $('#spatial-latitude');
     const first = years[0], last = years.at(-1);
     const x = d3.scaleLinear().domain([-90, 90]).range([-180, 180]);
     const y = d3.scaleLinear().domain([first, last]).range([-115, 115]);
@@ -118,7 +118,7 @@
         .attr('text-anchor', item => item.anchor || 'middle')
         .text(item => item.label);
       yearControl.value = year;
-      viewControl.value = camera.yaw;
+
     }
 
     function report(year) {
@@ -134,10 +134,53 @@
     function refresh() {
       latitudeIndex=Number(latitudeControl.value);
       camera.year=Number(yearControl.value);
-      camera.yaw=Number(viewControl.value);
+
       draw(); report(camera.year);
     }
-    for(const control of [yearControl,latitudeControl,viewControl]) control.addEventListener('input',refresh);
+    for(const control of [yearControl,latitudeControl]) control.addEventListener('input',refresh);
+    const surface = frame.node();
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    let scale = 1;
+    function zoomBy(factor) {
+      scale = clamp(scale * factor, .7, 2.5);
+      for (const layer of [svg.node(),canvas.node()]) layer.style.transform = 'scale('+scale+')';
+    }
+    function rotate(dx,dy,coarse=false) {
+      camera.yaw = clamp(camera.yaw+dx,-75,75);
+      camera.pitch = clamp(camera.pitch+dy,12,62);
+      draw(coarse);
+    }
+    surface.tabIndex=0;
+    surface.setAttribute('role','group');
+    surface.setAttribute('aria-label','Surface view. Arrow keys rotate. Plus and minus zoom.');
+    let drag=null;
+    surface.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary || e.button!==0)return;
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+      surface.setPointerCapture(e.pointerId);
+    });
+    surface.addEventListener('pointermove',e=>{
+      if(drag?.id!==e.pointerId)return;
+      rotate((e.clientX-drag.x)*.3,(e.clientY-drag.y)*.22,true);
+      drag.x=e.clientX;drag.y=e.clientY;
+    });
+    surface.addEventListener('lostpointercapture',()=>{if(drag){drag=null;draw();}});
+    surface.addEventListener('wheel',e=>{
+      if(e.ctrlKey || !e.deltaY)return;
+      e.preventDefault();e.stopPropagation();
+      const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?surface.clientHeight:1);
+      zoomBy(Math.exp(-clamp(pixels,-300,300)*.002));
+    },{passive:false});
+    surface.addEventListener('keydown',e=>{
+      const angles={ArrowUp:[0,4],ArrowDown:[0,-4],ArrowLeft:[-5,0],ArrowRight:[5,0]};
+      if(angles[e.key])rotate(...angles[e.key]);
+      else if(['+','=','-'].includes(e.key))zoomBy(e.key==='-'?1/1.15:1.15);
+      else return;
+      e.preventDefault();e.stopPropagation();
+    });
+    $('#surface-reset').addEventListener('click',()=>{
+      camera.yaw=-25;camera.pitch=32;zoomBy(1/scale);draw();
+    });
     draw();report(camera.year);
   };
 })();

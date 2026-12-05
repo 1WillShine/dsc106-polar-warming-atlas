@@ -27,7 +27,7 @@
         <div class="shell">
           <div class="scene">
             <div class="story-copy">
-              <p class="kicker"><span class="signal"></span> A climate atlas <span class="slash">/</span> 2081–2100</p>
+              <p class="kicker"><span class="signal"></span> Projected warming <span class="slash">/</span> 2081–2100 average</p>
               <div id="scene-copy">
                 <h1><span id="title-first">The north</span> <em id="title-last">pulls away.</em></h1>
                 <p class="deck" id="scene-deck">In this projection, the far north warms more than twice as much as the world overall. Turn the seasons to see when that gap opens.</p>
@@ -47,7 +47,7 @@
                 <ul id="location-results" role="listbox" aria-label="Matching places" hidden></ul>
                 <p role="status" class="search-status"></p>
                 <button type="button" id="location-example" class="text-link" disabled>Try San Diego ↗</button>
-                <p class="small-note" id="location-help">Search a city, enter coordinates, or tap the globe.</p>
+                <p class="small-note" id="location-help">Search a city or tap the globe. Drag to rotate; hold Shift and scroll to zoom.</p>
               </form>
             </div>
               <div class="figure-heading"><span class="micro">Surface air temperature</span><strong id="earth-season">Annual average</strong></div>
@@ -79,9 +79,9 @@
       <div class="shell">
         <p class="kicker ink-kicker"><span class="signal"></span> Latitude comparison</p>
         <div class="compare-intro"><h2 id="compare-title">Watch the northern<br><em>ridge rise.</em></h2><p>Height and color show annual warming from 2015 to 2100. Follow the white line across one year, then compare equally distant northern and southern latitudes.</p></div>
-        <div class="surface-layout"><figure><div id="warming-3d" aria-label="Annual warming by year and latitude"></div><div class="surface-scale"><span>Warming (°C)</span><div class="surface-scale-key"><div class="surface-ramp"></div><div class="surface-scale-ticks"><span>−2</span><span>0</span><span>4</span><span>8</span><span>12</span></div></div></div></figure>
+        <div class="surface-layout"><figure><div id="warming-3d" aria-label="Annual warming by year and latitude"></div><figcaption class="surface-help">Drag to rotate · Scroll over the surface to zoom · Scroll outside it to move through the story.</figcaption><div class="surface-scale"><span>Warming (°C)</span><div class="surface-scale-key"><div class="surface-ramp"></div><div class="surface-scale-ticks"><span>−2</span><span>0</span><span>4</span><span>8</span><span>12</span></div></div></div></figure>
         <aside class="reader"><p class="micro">Selected year and latitude</p><h3 id="spatial-readout"></h3><dl class="pair-values"><div><dt id="local-label"></dt><dd id="surface-local"></dd></div><div><dt id="mirror-label"></dt><dd id="surface-mirror"></dd></div></dl>
-        <label>Year<input id="spatial-year" type="range" min="2015" max="2100"></label><label>Latitude<input id="spatial-latitude" type="range" min="0" max="143"></label><label>Rotate view<input id="spatial-angle" type="range" min="-35" max="35"></label>
+        <label>Year<input id="spatial-year" type="range" min="2015" max="2100"></label><label>Latitude<input id="spatial-latitude" type="range" min="0" max="143"></label><button type="button" id="surface-reset">Reset view</button>
         <p class="small-note">Each height is a single year's mean around one latitude strip, relative to that strip’s 1995–2014 average.</p></aside></div>
         <p class="takeaway"><span class="micro dark-micro">What to take away</span>Around 74°N, projected annual warming grows from +1.69°C in 2015–2034 to <em>+7.00°C by 2081–2100.</em> Around 74°S, those same late-century years average +2.76°C. The north pulls away across the year, even as the southern polar band leads in June–August.</p>
         <details id="methods">

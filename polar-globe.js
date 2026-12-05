@@ -214,7 +214,9 @@
           if(d3.geoDistance(center,[lon,lat])<Math.PI/2 && d3.polygonContains(line,projection([lon,lat]))) selected.push([r*cols+c,w]);
         });
       });
-      outline={type:'LineString',coordinates:[...line,line[0]].map(p=>projection.invert(p))};
+      const ring=[...line,line[0]].map(p=>projection.invert(p));
+      outline={type:'Polygon',coordinates:[ring]};
+      if(d3.geoArea(outline)>2*Math.PI)ring.reverse();
       setDrawing(false);
       if(!selected.length)onArea({hint:'No cell centers inside this loop. Draw a larger area.'});
     }
@@ -269,10 +271,10 @@
         context.beginPath(); context.arc(x, y, 2.5, 0, Math.PI * 2);
         context.fillStyle = '#fff6cf'; context.fill();
       }
-      if(outline)trace(outline,'#fff39f',2.6);
+      if(outline){context.beginPath();path(outline);context.fillStyle='rgba(255,225,153,.24)';context.fill();trace(outline,'#ffe9aa',1.8);}
       if(stroke.length){
         context.beginPath();stroke.forEach(([x,y],i)=>i?context.lineTo(x,y):context.moveTo(x,y));
-        context.strokeStyle='#fff39f';context.lineWidth=2.5;context.stroke();
+        context.fillStyle='rgba(255,225,153,.18)';context.fill('evenodd');context.strokeStyle='#ffe9aa';context.lineWidth=2.5;context.stroke();
       }
       context.restore();
       context.beginPath();
