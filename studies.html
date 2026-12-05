@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Latitude design studies · Warming by latitude</title>
+  <link rel="stylesheet" href="studies.css">
+  <script defer src="vendor/d3.min.js"></script>
+  <script defer src="studies.js"></script>
+</head>
+<body>
+  <header><div class="wrap mast"><span>Climate design studies</span><a href="index.html">Return to the story ↗</a></div></header>
+  <main class="wrap">
+    <div class="intro"><h1>One planet,<br><em>three views.</em></h1><div><p>Where does warming gather, and when? Compare three ways to read the same climate projection.</p><p class="source">ACCESS-CM2 · SSP2-4.5<br>2081–2100 compared with 1995–2014</p></div></div>
+    <nav aria-label="Jump to a study"><a href="#ridges">Dotted ridges</a><a href="#matrix">Season grid</a><a href="#pairs">Hemisphere pairs</a></nav>
+    <p id="status" role="status">Loading the climate projection…</p>
+    <noscript><p>These interactive studies require JavaScript.</p></noscript>
+    <section class="study" id="ridges" aria-labelledby="ridge-title">
+      <div class="study-head"><div><h2 id="ridge-title">The northern crest</h2><p>Each dotted ridge follows one season from the South Pole to the North Pole. Its height is the average warming around each latitude.</p></div>
+        <div class="controls">
+          <label>Highlight a season<select id="ridge-season"><option value="DJF">Dec–Feb</option><option value="MAM">Mar–May</option><option value="JJA">Jun–Aug</option><option value="SON">Sep–Nov</option></select></label>
+          <label for="ridge-tilt">Viewing angle <output id="angle" for="ridge-tilt">28°</output><input id="ridge-tilt" type="range" min="0" max="42" value="28"></label>
+        </div>
+      </div>
+      <figure class="ridge-plate"><div class="ridge-key" aria-label="Ridge colors"></div><svg id="ridge-svg" role="img"></svg><figcaption>Tilting separates the seasons in depth. At 0°, their heights share a single baseline for closer comparison.</figcaption></figure>
+    </section>
+    <section class="study" id="matrix" aria-labelledby="matrix-title">
+      <div class="study-head"><div><h2 id="matrix-title">A calendar of latitudes</h2><p>Read across a latitude band to follow its year, or down a column to travel south. Select a square for its temperature change.</p></div></div>
+      <figure class="paper-plate"><div class="heat-legend" aria-label="Projected warming color scale"><span>Warming</span><div><div id="color-ramp"></div><div class="ramp-ticks"><span>0°C</span><span>8°C</span><span>16°C</span></div></div></div>
+        <svg id="matrix-svg" role="group" aria-label="Seasonal warming by 15-degree latitude band, north at top. Use arrow keys to move between squares."></svg>
+        <p class="selection" id="matrix-readout" aria-live="polite"></p><figcaption>Color reveals broad seasonal patterns quickly. Select a square to distinguish temperatures that look nearly alike.</figcaption></figure>
+    </section>
+    <section class="study" id="pairs" aria-labelledby="pair-title">
+      <div class="study-head"><div><h2 id="pair-title">North meets south</h2><p>Hold distance from the equator constant. In each row, two dots show how much the matching northern and southern bands warm.</p></div>
+        <div class="controls"><label>Distance from the equator<select id="pair-lat"><option value="60">60–90° · Polar latitudes</option><option value="30">30–60° · Middle latitudes</option><option value="0">0–30° · Near the equator</option></select></label></div>
+      </div>
+      <figure class="paper-plate"><div class="pair-key"><span><i class="north"></i>Northern band</span><span><i class="south"></i>Southern band</span></div>
+        <svg id="pair-svg" role="img"></svg><p class="selection" id="pair-readout" aria-live="polite"></p>
+        <figcaption>The shared scale makes the hemisphere gap easy to measure. Each mark averages land and ocean across a broad band.</figcaption></figure>
+    </section>
+    <footer>Changes in mean surface air temperature for one ACCESS-CM2 simulation. Band averages weight each grid cell by its area. Seasonal labels use calendar months in both hemispheres. <a href="data/latitude-bands.json">Source and methods ↗</a></footer>
+  </main>
+</body>
+</html>
