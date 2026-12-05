@@ -18,7 +18,7 @@
   const latText = n => d3.format('.3~f')(n) + '°';
   const stepButtons = Array.from(document.querySelectorAll('[data-step]'));
   const state = { step:0, season:'annual', index:55, place:null, inspecting:false };
-  let grid, summary, globe, profile, search;
+  let grid, summary, globe, search;
   function cellFor(place) {
     const {latitudes,longitudes} = grid.grid;
     const row = Math.min(latitudes.length-1, Math.max(0, Math.floor((place.latitude+90) / grid.grid.cell_size_degrees.latitude)));
@@ -32,7 +32,7 @@
   }
   function sceneHint() {
     byId('story-hint').textContent = state.inspecting ? 'Choose a season above to return to the guided globe.' :
-      'Choose a season above. Scroll to continue the story.';
+      'Scroll or use the arrow keys to step through the seasons.';
   }
   function updatePlace() {
     const p = state.place;
@@ -43,8 +43,8 @@
     const cell = p.cell;
     const label = p.name || (coord(cell.latitude,'lat') + ', ' + coord(cell.longitude,'lon'));
     const local = grid.warming[state.season][cell.offset];
-    const matched = profile.rows[state.season][state.index];
-    const stripMean = cell.latitude >= 0 ? matched.north : matched.south;
+    const cols = grid.grid.longitudes.length;
+    const stripMean = d3.mean(grid.warming[state.season].slice(cell.row*cols,(cell.row+1)*cols));
     byId('place-season').value = state.season;
     byId('place-name').textContent = [label,p.region].filter(Boolean).join(', ');
     byId('place-reading').textContent = months[state.season] + ' · ' + delta(local) + ' in this model cell, compared with ' + delta(stripMean) + ' around its latitude and ' + delta(summary.global[state.season]) + ' globally.';
@@ -61,41 +61,20 @@
       styleSteps(-1); sceneHint();
     }
   }
-  function updateProfile() {
-    const row = profile.rows[state.season][state.index];
-    const difference = row.north-row.south;
-    byId('latitude').value = state.index;
-    byId('latitude-value').value = latText(row.latitude);
-    byId('latitude').setAttribute('aria-valuetext',latText(row.latitude) + ' from the equator');
-    byId('profile-season').value = state.season;
-    byId('pair-season').textContent = months[state.season] + ' · Latitude strip';
-    byId('pair-title').textContent = latText(row.latitude) + ' north & south';
-    byId('pair-n').textContent = delta(row.north);
-    byId('pair-s').textContent = delta(row.south);
-    byId('pair-insight').textContent = Math.abs(difference) < .01 ? 'The two strips differ by less than 0.01°C.' :
-      'The ' + (difference > 0 ? 'northern' : 'southern') + ' strip warms ' + Math.abs(difference).toFixed(2) + '°C more at this distance from the equator.';
-    profile.update({season:state.season, index:state.index, global:summary.global[state.season]});
-    updatePlace();
-  }
-  function setIndex(index) {
-    if (state.index === index) return;
-    state.index = index;
-    if (state.place) restoreStory();
-    else updateProfile();
-  }
   function pick(place, fromGlobe=false) {
     const cell = cellFor(place);
     const mapSeason = state.inspecting ? state.season : scenes[state.step].season;
-    globe.stopSpin();
+    globe.clearArea(); globe.stopSpin();
     state.inspecting = true;
     state.place = {...place,cell};
-    const matched = Math.abs(cell.latitude);
-    state.index = d3.bisector(row => row.latitude).center(profile.rows[state.season], matched);
     if (fromGlobe) {
       state.season = mapSeason;
       search.setPlace({latitude:Number(place.latitude.toFixed(4)),longitude:Number(place.longitude.toFixed(4))});
     }
-    updateProfile();
+    updatePlace();
+    const surfaceLatitude=byId('spatial-latitude');
+    surfaceLatitude.value=cell.row;
+    surfaceLatitude.dispatchEvent(new Event('input'));
     globe.update({season:state.season,latitude:cell.latitude,place:cell,view:[cell.longitude,cell.latitude]});
   }
   function setStep(step, initial=false) {
@@ -122,58 +101,64 @@
     }
     if (state.place) { state.place=null; search.reset(); }
     globe.update({season:scene.season,latitude:scene.edge,place:null,view:scene.view});
-    updateProfile();
+    updatePlace();
   }
   function restoreStory() {
-    const selectedSeason = state.season;
     setStep(state.step, true);
-    state.season = selectedSeason;
-    updateProfile();
   }
   function storyControls() {
     stepButtons.forEach((button,step) => button.addEventListener('click',()=>setStep(step)));
     // A new gesture advances one scene. Keep native scrolling within a tall scene.
     const bridge = byId('interlude'), chart = byId('compare');
-    let lastWheel = 0, movingUntil = 0;
-    function destination(down) {
-      const middle = bridge.getBoundingClientRect().top;
-      const next = chart.getBoundingClientRect().top;
-      if (Math.abs(middle) < 4) return down ? chart : byId('top');
-      if (!down && Math.abs(next) < 4) return bridge;
-      if (down && middle > 4 && middle <= innerHeight + 5) return bridge;
-      return null;
+    let lastWheel = -Infinity, lastDirection = 0, landing = null;
+    function advance(direction) {
+      const mid = bridge.getBoundingClientRect().top, end = chart.getBoundingClientRect().top;
+      let current = landing ?? (end <= 4 ? 4 : mid <= 4 ? 3 : state.step);
+      if (current === 4 && (direction > 0 || end < -6) && landing === null) return false;
+      if (current < 3 && direction < 0 && scrollY > 6 && mid > 4 && landing === null) return false;
+      if (current < 3 && direction > 0 && mid > innerHeight+80 && landing === null) return false;
+      const next = current + direction;
+      if(next<0 || next>4) return false;
+      if(next<3) {setStep(next); if(current<3) landing=null;}
+      if(current>=3 || next>=3) {
+        landing=next;
+        clearTimeout(advance.timer);
+        const target=next===4 ? chart : next===3 ? bridge : byId('top');
+        target.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
+        advance.timer=setTimeout(()=>{landing=null;},700);
+      }
+      return true;
     }
-    function move(target) {
-      movingUntil = performance.now() + (reduced.matches ? 100 : 700);
-      target.scrollIntoView({block:'start', behavior:reduced.matches ? 'instant' : 'smooth'});
-    }
-    const editing = target => target.closest('input,select,textarea,[role=listbox],details');
-    let latched = false;
-    window.addEventListener('wheel',event => {
-      if (editing(event.target) || event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
-      const now = performance.now();
-      if (now-lastWheel > 170) latched = false;
-      lastWheel = now;
-      if (latched || now < movingUntil) {event.preventDefault();return;}
-      const target = destination(event.deltaY > 0);
-      if (!target || Math.abs(event.deltaY) < 1) return;
-      event.preventDefault(); latched = true; move(target);
+    const editing = el => el.closest('input,select,textarea,[role=listbox],details');
+    let captured=false, wheelReady=0;
+    window.addEventListener('wheel',e=>{
+      if(editing(e.target)||e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX)) return;
+      const now=performance.now(),direction=Math.sign(e.deltaY);
+      const fresh=direction!==lastDirection || (now-lastWheel>165 && now>=wheelReady);
+      lastWheel=now;lastDirection=direction;
+      if(fresh) {
+        captured=advance(direction);
+        // Do not interpret the delayed tail of a trackpad gesture as a new chapter.
+        if(captured) wheelReady=now+(landing!==null && !reduced.matches ? 640 : 170);
+      }
+      if(captured) e.preventDefault();
     },{passive:false});
-    let swipe;
-    window.addEventListener('touchstart',event=>{
-      swipe = null;
-      if(event.touches.length!==1 || editing(event.target) || event.target.closest('canvas')) return;
-      const point=event.touches[0];
-      swipe={x:point.clientX,y:point.clientY,down:destination(true),up:destination(false)};
+    let touch;
+    window.addEventListener('touchstart',e=>{
+      touch=e.touches.length===1 && !editing(e.target) && !(e.target.closest('canvas') && byId('draw-area').getAttribute('aria-pressed')==='true') ? {x:e.touches[0].clientX,y:e.touches[0].clientY} : null;
     },{passive:true});
-    window.addEventListener('touchmove',event=>{
-      if (!swipe || event.touches.length!==1) return;
-      const point=event.touches[0], dy=swipe.y-point.clientY;
-      const target=dy>0 ? swipe.down : swipe.up;
-      if (!target || Math.abs(dy)<=Math.abs(swipe.x-point.clientX)) return;
-      if(event.cancelable) event.preventDefault();
-      if(Math.abs(dy)>26 && !swipe.used){swipe.used=true;move(target);}
+    window.addEventListener('touchmove',e=>{
+      if(!touch || e.touches.length!==1) return;
+      const dy=touch.y-e.touches[0].clientY;
+      if(Math.abs(dy)<5 || Math.abs(dy)<Math.abs(touch.x-e.touches[0].clientX)) return;
+      if(!touch.done){touch.done=true;touch.captured=advance(Math.sign(dy));}
+      if(touch.captured && e.cancelable)e.preventDefault();
     },{passive:false});
+    window.addEventListener('keydown',e=>{
+      if(editing(e.target)||e.target.closest('button,canvas,a')||e.altKey||e.metaKey||e.ctrlKey)return;
+      const direction={ArrowDown:1,PageDown:1,ArrowUp:-1,PageUp:-1}[e.key];
+      if(direction && !e.repeat && advance(direction))e.preventDefault();
+    });
     const spin = byId('spin');
     function showSpin(active) {
       spin.textContent = active ? 'Ⅱ' : '▷';
@@ -190,18 +175,23 @@
     [grid,summary] = worldFiles;
     const world = worldFiles[2];
     byId('colorbar').style.background = 'linear-gradient(90deg,'+d3.range(0,10.01,.25).map(n => color(n)).join(',')+')';
-    globe = window.createPolarGlobe({host:byId('globe'), grid, countries:world.countries,land:world.land,color,onPick:place=>pick(place,true)});
-    profile = window.createPolarProfile({host:byId('profile'),grid,onSelect:setIndex});
+    globe = window.createPolarGlobe({host:byId('globe'), grid, countries:world.countries,land:world.land,color,onPick:place=>pick(place,true),onArea:result=>{
+      const output=byId('area-reading');
+      output.hidden=!result;byId('clear-area').hidden=!result;
+      output.textContent=result ? result.hint || (months[result.season]+' · '+delta(result.mean)+' area-weighted average · '+result.count.toLocaleString()+' cell centers') : '';
+    }});
+    d3.json('data/latitude-surface.json').then(window.createSpatialChart).catch(()=>{byId('warming-3d').textContent='Surface data could not load. Reload to try again.';});
     search = window.initializeLocationSearch(byId('location-search'),place=>{state.season=state.inspecting ? state.season : scenes[state.step].season;pick(place);});
-    byId('latitude').addEventListener('input', e=>setIndex(Number(e.target.value)));
-    for (const id of ['profile-season','place-season']) {
+
+    for (const id of ['place-season']) {
       byId(id).addEventListener('change',event=>{
         state.season = event.target.value;
-        updateProfile();
+        updatePlace();
         if(state.inspecting) globe.update({season:state.season});
       });
     }
     byId('clear-place').addEventListener('click',restoreStory);
+    byId('clear-area').addEventListener('click',()=>globe.clearArea());
     byId('left-turn').addEventListener('click',()=>globe.turn(-30));
     byId('right-turn').addEventListener('click',()=>globe.turn(30));
     setStep(0,true);storyControls();

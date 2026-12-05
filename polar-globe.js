@@ -3,7 +3,7 @@
 (() => {
   'use strict';
 
-  window.createPolarGlobe = function createPolarGlobe({ host, grid, countries, land, color, onPick }) {
+  window.createPolarGlobe = function createPolarGlobe({ host, grid, countries, land, color, onPick, onArea }) {
     const { d3 } = window;
     const canvas = d3.select(host).append('canvas')
       .attr('tabindex', 0)
@@ -184,6 +184,40 @@
       context.drawImage(pointLayer, 0, 0, width, height);
     }
 
+    let drawing=false, stroke=[], outline=null, selected=[];
+    const drawButton=document.getElementById('draw-area');
+    function areaReport() {
+      if(!selected.length){onArea(null);return;}
+      let total=0,weight=0;
+      for(const [index,w] of selected){total+=grid.warming[season][index]*w;weight+=w;}
+      onArea({count:selected.length,mean:total/weight,season});
+    }
+    function setDrawing(active){
+      drawing=active;
+      drawButton.setAttribute('aria-pressed',String(active));
+      drawButton.textContent=active?'Cancel drawing':'Draw area';
+      canvas.style.touchAction=active?'none':'pan-y pinch-zoom';
+      canvas.style.cursor=active?'crosshair':'grab';
+      if(active){camera=null;setSpin(false);onArea({hint:'Drag a loop on the globe. A tap still selects one cell.'});}
+      else areaReport();
+      stroke=[];schedule();
+    }
+    drawButton.addEventListener('click',()=>setDrawing(!drawing));
+    function clearArea(){outline=null;selected=[];setDrawing(false);}
+    function finishArea() {
+      const line=stroke.slice();
+      selected=[];
+      const cols=longitudes.length;
+      latitudes.forEach((lat,r)=>{
+        const w=Math.cos(lat*rad);
+        longitudes.forEach((lon,c)=>{
+          if(d3.geoDistance(center,[lon,lat])<Math.PI/2 && d3.polygonContains(line,projection([lon,lat]))) selected.push([r*cols+c,w]);
+        });
+      });
+      outline={type:'LineString',coordinates:[...line,line[0]].map(p=>projection.invert(p))};
+      setDrawing(false);
+      if(!selected.length)onArea({hint:'No cell centers inside this loop. Draw a larger area.'});
+    }
     function draw(now) {
       frame = 0;
       if (!radius || !width || !height) return;
@@ -235,6 +269,11 @@
         context.beginPath(); context.arc(x, y, 2.5, 0, Math.PI * 2);
         context.fillStyle = '#fff6cf'; context.fill();
       }
+      if(outline)trace(outline,'#fff39f',2.6);
+      if(stroke.length){
+        context.beginPath();stroke.forEach(([x,y],i)=>i?context.lineTo(x,y):context.moveTo(x,y));
+        context.strokeStyle='#fff39f';context.lineWidth=2.5;context.stroke();
+      }
       context.restore();
       context.beginPath();
       context.arc(cx, cy, radius, 0, Math.PI * 2);
@@ -257,6 +296,7 @@
       setSpin(false);
       camera = null;
       pointer = { id: event.pointerId, start, center: center.slice(), moved: false };
+      if(drawing)stroke=[start];
       canvas.setPointerCapture(event.pointerId);
       canvas.style.cursor = 'grabbing';
     });
@@ -265,7 +305,15 @@
       const [x, y] = coordinates(event);
       const dx = x - pointer.start[0], dy = y - pointer.start[1];
       if (!pointer.moved && Math.hypot(dx, dy) < 4) return;
+      if (!drawing && event.pointerType==='touch' && Math.abs(dy)>Math.abs(dx)) {
+        pointer.moved=true;
+        return;
+      }
       pointer.moved = true;
+      if(drawing){
+        if(onGlobe([x,y]) && Math.hypot(x-stroke.at(-1)[0],y-stroke.at(-1)[1])>=2)stroke.push([x,y]);
+        schedule();return;
+      }
       const speed = 80 / radius;
       center = [wrapLon(pointer.center[0] - dx * speed), clampLat(pointer.center[1] + dy * speed)];
       schedule();
@@ -277,7 +325,9 @@
       pointer = null;
       canvas.style.cursor = 'grab';
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
-      if (selected) pick(point);
+      if (selected) {clearArea();pick(point);}
+      else if(drawing && stroke.length>=3 && event.type==='pointerup')finishArea();
+      else if(drawing)setDrawing(false);
     }
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, release);
     canvas.addEventListener('keydown', event => {
@@ -301,12 +351,14 @@
           const now = performance.now();
           blend = reducedMotion.matches ? null : { from: currentValues(now), start: now };
           season = options.season;
+          if(selected.length)areaReport();
         }
         if ('latitude' in options) latitude = options.latitude;
         if ('place' in options) place = options.place;
         if (options.view) focus(options.view);
         schedule();
       },
+      clearArea,
       onSpin(listener) { spinListener = listener; listener(spinning); },
       stopSpin() { setSpin(false); },
       toggleSpin() { setSpin(!spinning); },

@@ -10,7 +10,7 @@
   <script defer src="vendor/d3.min.js"></script>
   <script defer src="location-search.js"></script>
   <script defer src="polar-globe.js"></script>
-  <script defer src="polar-profile.js"></script>
+  <script defer src="polar-surface.js"></script>
   <script defer src="polar.js"></script>
 </head>
 <body id="top">
@@ -53,11 +53,12 @@
               <div class="figure-heading"><span class="micro">Surface air temperature</span><strong id="earth-season">Annual average</strong></div>
               <div class="earth-shell">
                 <div id="globe" aria-label="Interactive globe showing projected warming"></div>
-                <div class="turn-controls"><button id="spin" type="button" aria-label="Pause rotation">Ⅱ</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="left-turn" type="button" aria-label="Rotate globe west" title="Rotate west">←</button><button id="right-turn" type="button" aria-label="Rotate globe east" title="Rotate east">→</button></div>
+                <button id="draw-area" type="button" aria-pressed="false">Draw area</button><div class="turn-controls"><button id="spin" type="button" aria-label="Pause rotation">Ⅱ</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="left-turn" type="button" aria-label="Rotate globe west" title="Rotate west">←</button><button id="right-turn" type="button" aria-label="Rotate globe east" title="Rotate east">→</button></div>
               </div>
               <div class="earth-legend"><span>Warming (°C)</span><div><div id="colorbar"></div><div class="ticks"><span>≤0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10+</span></div></div></div>
+              <p id="area-reading" hidden role="status"></p><button type="button" id="clear-area" hidden>Clear area</button>
               <figcaption id="globe-hint">Drag to rotate · Select a point to inspect its model cell.</figcaption>
-              <div id="globe-pick" hidden><span id="globe-reading"></span> <a href="#compare">Compare its latitude ↓</a></div>
+              <div id="globe-pick" hidden><span id="globe-reading"></span> <a href="#compare">Follow this latitude through time ↓</a></div>
             </figure>
           </div>
           <div class="story-rail">
@@ -73,40 +74,22 @@
         </div>
       </div>
     </section>
-    <section id="interlude" aria-labelledby="bridge-title"><div><p class="kicker">Across the equator</p><h2 id="bridge-title">Two places. <em>One latitude.</em></h2><p>How much does warming change when you cross from north to south?</p><a href="#compare">Compare the two hemispheres ↓</a></div></section>
+    <section id="interlude" aria-labelledby="bridge-title"><div><p class="kicker">Across the equator</p><h2 id="bridge-title">One future. <em>Two poles.</em></h2><p>The globe compares seasons. Across the years, when does the far north begin to pull away?</p><a href="#compare">Explore the warming surface ↓</a></div></section>
     <section class="analysis-section" id="compare" aria-labelledby="compare-title">
       <div class="shell">
         <p class="kicker ink-kicker"><span class="signal"></span> Latitude comparison</p>
-        <div class="compare-intro">
-          <h2 id="compare-title">What about the<br><em>same latitude south?</em></h2>
-          <p>Move the marker from the equator toward the poles. Each step compares two strips of Earth equally far north and south. Change the months to see which one warms more.</p>
-        </div>
-        <div class="explorer-layout">
-          <div class="profile-wrap">
-            <div class="profile-toolbar"><h3>Warming by distance from the equator</h3><label><span class="sr-only">Comparison season</span><select id="profile-season">
-              <option value="annual">Annual average</option><option value="DJF">Dec–Feb</option><option value="MAM">Mar–May</option><option value="JJA">Jun–Aug</option><option value="SON">Sep–Nov</option>
-            </select></label></div>
-            <div class="chart-key"><span><i class="north-line"></i>North</span><span><i class="south-line"></i>South</span><span><i class="global-line"></i>World average</span></div>
-            <div id="profile" aria-label="Projected warming at matched northern and southern latitudes"></div>
-            <div class="slider-label"><label for="latitude">Distance from the equator</label><output id="latitude-value" for="latitude"></output></div>
-            <input id="latitude" type="range" min="0" max="71" step="1" value="55" aria-describedby="strip-note">
-            <p id="strip-note" class="small-note">Each line averages model cells around a 1.25° latitude strip, across land and ocean.</p>
-          </div>
-          <aside class="reader">
-            <p class="micro dark-micro" id="pair-season">Annual average</p>
-            <h3 id="pair-title">At this latitude</h3>
-            <dl class="pair-values"><div><dt><i class="north-dot"></i>North</dt><dd id="pair-n">—</dd></div><div><dt><i class="south-dot"></i>South</dt><dd id="pair-s">—</dd></div></dl>
-            <p class="pair-insight" id="pair-insight"></p>
-            <a href="#local-explore">Find a place on the globe ↑</a>
-          </aside>
-        </div>
-        <p class="takeaway"><span class="micro dark-micro">What to take away</span>Across a year, the far north warms most of the six latitude bands. <em>Season changes the comparison.</em> In June–August the far south overtakes it.</p>
+        <div class="compare-intro"><h2 id="compare-title">Watch the northern<br><em>ridge rise.</em></h2><p>Height and color show annual warming from 2015 to 2100. Follow the white line across one year, then compare equally distant northern and southern latitudes.</p></div>
+        <div class="surface-layout"><figure><div id="warming-3d" aria-label="Annual warming by year and latitude"></div><div class="surface-scale"><span>Warming (°C)</span><div class="surface-scale-key"><div class="surface-ramp"></div><div class="surface-scale-ticks"><span>−2</span><span>0</span><span>4</span><span>8</span><span>12</span></div></div></div></figure>
+        <aside class="reader"><p class="micro">Selected year and latitude</p><h3 id="spatial-readout"></h3><dl class="pair-values"><div><dt id="local-label"></dt><dd id="surface-local"></dd></div><div><dt id="mirror-label"></dt><dd id="surface-mirror"></dd></div></dl>
+        <label>Year<input id="spatial-year" type="range" min="2015" max="2100"></label><label>Latitude<input id="spatial-latitude" type="range" min="0" max="143"></label><label>Rotate view<input id="spatial-angle" type="range" min="-35" max="35"></label>
+        <p class="small-note">Each height is a single year's mean around one latitude strip, relative to that strip’s 1995–2014 average.</p></aside></div>
+        <p class="takeaway"><span class="micro dark-micro">What to take away</span>Around 74°N, projected annual warming grows from +1.69°C in 2015–2034 to <em>+7.00°C by 2081–2100.</em> Around 74°S, those same late-century years average +2.76°C. The north pulls away across the year, even as the southern polar band leads in June–August.</p>
         <details id="methods">
           <summary>Data, methods &amp; credits <span aria-hidden="true">+</span></summary>
           <div class="method-copy"><p>We compare average near-surface air temperature in 2081–2100 with 1995–2014. The data come from one CMIP6 ACCESS-CM2 simulation (r1i1p1f1), using historical output and the SSP2-4.5 scenario. These are conditional projections of temperature change. Community vulnerability also depends on factors such as exposure and capacity to adapt.</p>
-          <p>Monthly means are weighted by the number of days in each month. We pool the indicated months within each twenty-year period. Global means and the 60–90° polar-band means weight cells by the cosine of latitude. Each hemisphere curve averages all longitudes at each native latitude. Place values refer to the containing 1.25° × 1.875° grid cell, which can include both land and ocean.</p>
-          <p>Globe colors use one scale across all seasons. Differences at or below 0°C share the coolest color and differences of 10°C or more share the warmest. Select a point for its numerical value. The profile’s vertical scale stays fixed when you change seasons.</p>
-          <p><a href="data/warming-grid.json">Model grid</a> · <a href="data/latitude-bands.json">Regional means</a> · <a href="https://storage.googleapis.com/cmip6/cmip6-zarr-consolidated-stores.csv">CMIP6 catalog</a> · <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="https://github.com/topojson/world-atlas">Natural Earth boundaries</a></p>
+          <p>Monthly means are weighted by the number of days in each month. We pool the indicated months within each twenty-year period. Global means and the 60–90° polar-band means weight cells by the cosine of latitude. Surface heights average all longitudes at each native latitude. Place values refer to the containing 1.25° × 1.875° grid cell, which can include both land and ocean.</p>
+          <p>Globe colors use one scale across all seasons. Differences at or below 0°C share the coolest color and differences of 10°C or more share the warmest. Select a point for its numerical value. The surface uses a fixed linear height scale. Drawn regions include visible model-cell centers inside your outline, weighted by cosine of latitude.</p>
+          <p><a href="data/latitude-surface.json">Annual surface data</a> · <a href="data/warming-grid.json">Model grid</a> · <a href="data/latitude-bands.json">Regional means</a> · <a href="https://storage.googleapis.com/cmip6/cmip6-zarr-consolidated-stores.csv">CMIP6 catalog</a> · <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="https://github.com/topojson/world-atlas">Natural Earth boundaries</a></p>
           <p><a href="explorer.html">Earlier team explorer, regional trends and US map</a> · <a href="https://github.com/jshiu004/dsc106-finalproject">Team repository</a></p></div>
         </details>
       </div>
