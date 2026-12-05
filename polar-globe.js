@@ -184,6 +184,7 @@
       context.drawImage(pointLayer, 0, 0, width, height);
     }
 
+    let sweepStart = -Infinity;
     let drawing=false, stroke=[], outline=null, selected=[];
     const drawButton=document.getElementById('draw-area');
     function areaReport() {
@@ -262,6 +263,16 @@
         context.setLineDash([4, 3]);
         trace(line, '#fff6cf', 1.5);
         context.setLineDash([]);
+        const progress=(now-sweepStart)/760;
+        if(progress>=0 && progress<1 && !reducedMotion.matches){
+          const tip=center[0]-95+190*d3.easeSinInOut(progress);
+          const trail={type:'LineString',coordinates:d3.range(-36,1,2).map(offset=>[tip+offset,latitude])};
+          context.save();
+          context.globalAlpha=Math.sin(progress*Math.PI);
+          context.shadowColor='#ffae72';context.shadowBlur=8;
+          trace(trail,'#fff0cc',3);
+          context.restore();
+        }
       }
       if (place && d3.geoDistance(center, [place.longitude, place.latitude]) < Math.PI / 2) {
         const [x, y] = projection([place.longitude, place.latitude]);
@@ -282,7 +293,7 @@
       context.strokeStyle = 'rgba(200,218,219,.55)';
       context.lineWidth = .75;
       context.stroke();
-      if (camera || blend || (spinning && visible)) schedule();
+      if (camera || blend || (spinning && visible) || (!reducedMotion.matches && now-sweepStart<760)) schedule();
     }
 
     const coordinates = event => d3.pointer(event, canvas);
@@ -349,6 +360,7 @@
     resize();
     return {
       update(options = {}) {
+        if(options.trace)sweepStart=performance.now();
         if (options.season && values[options.season] && season !== options.season) {
           const now = performance.now();
           blend = reducedMotion.matches ? null : { from: currentValues(now), start: now };

@@ -77,12 +77,136 @@
     surfaceLatitude.dispatchEvent(new Event('input'));
     globe.update({season:state.season,latitude:cell.latitude,place:cell,view:[cell.longitude,cell.latitude]});
   }
+  let surfacePaths, yearOffsets, profiles;
+  const line=d3.line().digits(1);
+  let flight, entrances=[];
+  function cancelMotion() {
+    if(flight){flight.interrupt().remove();flight=null;}
+    entrances.forEach(animation=>animation.cancel());
+    entrances=[];
+  }
+  reduced.addEventListener('change',cancelMotion);
+  function reveal(node,direction,delay=0) {
+    if(reduced.matches)return;
+    entrances.push(node.animate([
+      {opacity:0,transform:'translateY('+direction*21+'px)',clipPath:direction>0?'inset(0 0 95% 0)':'inset(95% 0 0 0)'},
+      {opacity:1,transform:'none',clipPath:'inset(0)'}
+    ],{duration:480,delay,fill:'backwards',easing:'cubic-bezier(.18,.75,.22,1)'}));
+  }
+  function prepareRidges(data) {
+    surfacePaths=window.createSpatialChart(data);
+    yearOffsets=d3.range(0,data.years.length,5);
+    profiles=yearOffsets.map((row,i)=>data.warming[row].map((v,j)=>[
+      1000*j/(data.latitude.length-1),185-i*4-v*8
+    ]));
+    d3.select('#ridge-etching').selectAll('path').data(profiles).join('path')
+      .attr('d',line).attr('stroke',(_,i)=>d3.interpolateRgb('#73999d','#fac49a')(i/(profiles.length-1)));
+  }
+  let bandGeometry;
+  function setupBands() {
+    const svg=d3.select('#band-chart'), control=byId('band-season');
+    const rows=[0,30,60].map((edge,i)=>({
+      name:['Near the equator','Middle latitudes','Polar latitudes'][i],
+      range:edge+'–'+(edge+30)+'°',
+      north:summary.bands.find(b=>b.latitude_min===edge).warming,
+      south:summary.bands.find(b=>b.latitude_max===-edge).warming
+    }));
+    function render(animate=false) {
+      const season=control.value,w=svg.node().clientWidth;
+      if(!w)return;
+      const narrow=w<610, left=narrow?16:155, right=w-(narrow?18:34);
+      const top=narrow?32:30, spacing=narrow?82:68, axis=top+3*spacing-8;
+      const x=d3.scaleLinear([0,10],[left,right]);
+      svg.attr('viewBox',[0,0,w,axis+45]).attr('height',axis+45);
+      svg.selectAll('.band-guides').data([null]).join('g').attr('class','band-guides').attr('transform','translate(0,'+axis+')')
+        .call(d3.axisBottom(x).tickValues([0,2,4,6,8,10]).tickSize(-axis+12).tickFormat(n=>n+'°C'));
+      const entries=svg.selectAll('.band-entry').data(rows).join(enter=>{
+        const g=enter.append('g').attr('class','band-entry');
+        g.append('line');g.append('circle').attr('r',5.5);g.append('path').attr('d',d3.symbol(d3.symbolDiamond,85)());
+        for(const name of ['band-name','north-value','south-value'])g.append('text').attr('class',name);
+        return g;
+      });
+      entries.each(function(row,i){
+        const g=d3.select(this),y=top+i*spacing+(narrow?20:6);
+        const nx=x(row.north[season]),sx=x(row.south[season]);
+        g.select('.band-name').attr('x',narrow?left:0).attr('y',narrow?y-29:y+5).text(row.name+' · '+row.range);
+        const draw=sel=>{sel.interrupt();return animate&&!reduced.matches?sel.transition().duration(390).ease(d3.easeCubicOut):sel;};
+        draw(g.select('line')).attr('x1',sx).attr('x2',nx).attr('y1',y).attr('y2',y);
+        draw(g.select('circle')).attr('cx',nx).attr('cy',y);
+        draw(g.select('path')).attr('transform','translate('+sx+','+y+')');
+        for(const [key,pos,dy] of [['north',nx,-10],['south',sx,20]]) {
+          const label=g.select('.'+key+'-value').text(delta(row[key][season])).attr('text-anchor','middle');
+          draw(label).attr('x',pos).attr('y',y+dy);
+        }
+      });
+      const diff=rows[2].north[season]-rows[2].south[season];
+      byId('band-finding').textContent=months[season]+' · At 60–90°, the '+(diff>0?'northern':'southern')+' band warms '+Math.abs(diff).toFixed(2)+'°C more.';
+      svg.attr('aria-label',months[season]+'. '+rows.map(r=>r.name+' '+r.range+', north '+delta(r.north[season])+', south '+delta(r.south[season])).join('. '));
+      bandGeometry=(i,n)=>{
+        const rect=svg.node().getBoundingClientRect(),r=i%3,row=rows[r];
+        const a=x(row.south[season]),b=x(row.north[season]);
+        return d3.range(n).map(j=>[rect.left+a+(b-a)*j/(n-1),rect.top+top+r*spacing+(narrow?20:6)]);
+      };
+    }
+    control.addEventListener('change',()=>render(true));
+    new ResizeObserver(()=>render()).observe(svg.node().parentElement);
+    render();
+  }
+  function scenePaths(step) {
+    if(step===5)return surfacePaths(yearOffsets);
+    if(step===3)return profiles.map((row,i)=>bandGeometry(i,row.length));
+    if(step===4){
+      const r=byId('ridge-etching').getBoundingClientRect();
+      return profiles.map(row=>row.map(([x,y])=>[r.left+x*r.width/1000,r.top+y*r.height/200]));
+    }
+    const r=byId('globe').getBoundingClientRect(),radius=Math.min(r.width,r.height)/2-6;
+    // A fan of meridians opens into the latitude-by-year profiles.
+    return profiles.map((row,i)=>row.map((_,j)=>{
+      const angle=Math.PI*(j/(row.length-1)-.5);
+      return [r.left+r.width/2+radius*Math.cos(angle)*Math.sin((i/(profiles.length-1)-.5)*Math.PI),
+        r.top+r.height/2-radius*Math.sin(angle)];
+    }));
+  }
+  function crossScene(from,to,target) {
+    cancelMotion();
+    const animate=profiles && !reduced.matches;
+    const start=animate && scenePaths(from);
+    target.scrollIntoView({block:'start',behavior:animate?'smooth':'instant'});
+    if(!animate)return;
+    const end=scenePaths(to);
+    const offset=to<3 ? -window.scrollY : target.getBoundingClientRect().top;
+    const paths=start.map((row,i)=>row.map(([x,y],j)=>{
+      const [tx,ty]=end[i][j];return [x,y,tx-x,ty-offset-y];
+    }).filter((_,j)=>j%3===0 || j===row.length-1));
+    const layer=d3.select(document.body).append('svg').attr('class','ridge-flight').attr('aria-hidden','true');
+    flight=layer;
+    const curves=layer.selectAll('path').data(paths).join('path')
+      .attr('stroke',(_,i)=>d3.interpolateRgb('#83bbc6','#ffb982')(i/(paths.length-1)));
+    layer.transition().duration(840).ease(d3.easeLinear).tween('contours',()=>t=>{
+      const k=d3.easeCubicInOut(t);
+      curves.attr('d',row=>line(row.map(([x,y,dx,dy])=>[x+k*dx,y+k*dy])))
+        .attr('opacity',.8*Math.sin(t*Math.PI));
+    }).on('end',()=>{layer.remove();if(flight===layer)flight=null;});
+    const direction=Math.sign(to-from);
+    const text=to===3?byId('bands-title'):to===4?byId('bridge-title'):to===5?byId('compare-title'):byId('scene-copy');
+    reveal(text,direction,160);
+    if(to===5) {
+      const surface=byId('warming-3d');
+      entrances.push(surface.animate([
+        {clipPath:'inset(80% 0 0 0)',opacity:.15},
+        {clipPath:'inset(0)',opacity:1}
+      ],{duration:480,delay:210,fill:'backwards',easing:'cubic-bezier(.22,.65,.25,1)'}));
+    }
+  }
   function setStep(step, initial=false) {
     if (!initial && !state.inspecting && step === state.step) return;
+    const direction=Math.sign(step-state.step)||1;
     state.inspecting = false;
     const scene = scenes[step];
     state.step = step;
     state.season = scene.season;
+    byId('band-season').value=scene.season;
+    byId('band-season').dispatchEvent(new Event('change'));
     byId('title-first').textContent = scene.first;
     byId('title-last').textContent = scene.last;
     byId('scene-deck').textContent = scene.copy;
@@ -96,11 +220,14 @@
     byId('globe-hint').textContent = 'Polar band starts at ' + Math.abs(scene.edge) + '°' + (scene.edge < 0 ? 'S' : 'N') + ' (dashed) · Drag to rotate or select a point.';
     styleSteps(step); sceneHint();
     if (!initial && !reduced.matches) {
-      byId('scene-copy').getAnimations().forEach(animation => animation.cancel());
-      byId('scene-copy').animate([{opacity:.45,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:310,easing:'ease-out'});
+      cancelMotion();
+      reveal(byId('title-first'),direction);
+      reveal(byId('title-last'),direction,55);
+      reveal(byId('scene-deck'),direction,100);
+      reveal(document.querySelector('.hero-stats'),direction,140);
     }
     if (state.place) { state.place=null; search.reset(); }
-    globe.update({season:scene.season,latitude:scene.edge,place:null,view:scene.view});
+    globe.update({season:scene.season,latitude:scene.edge,place:null,view:scene.view,trace:!initial});
     updatePlace();
   }
   function restoreStory() {
@@ -109,43 +236,67 @@
   function storyControls() {
     stepButtons.forEach((button,step) => button.addEventListener('click',()=>setStep(step)));
     // A new gesture advances one scene. Keep native scrolling within a tall scene.
-    const bridge = byId('interlude'), chart = byId('compare');
+    const bands=byId('bands'), bridge=byId('interlude'), chart=byId('compare');
+    const targetOf=step=>step===5?chart:step===4?bridge:step===3?bands:byId('top');
     let lastWheel = -Infinity, lastDirection = 0, landing = null;
     function advance(direction) {
       const mid = bridge.getBoundingClientRect().top, end = chart.getBoundingClientRect().top;
-      let current = landing ?? (end <= 4 ? 4 : mid <= 4 ? 3 : state.step);
-      if (current === 4 && (direction > 0 || end < -6) && landing === null) return false;
+      const bandTop=bands.getBoundingClientRect().top;
+      let current = landing ?? (end <= 4 ? 5 : mid <= 4 ? 4 : bandTop <= 4 ? 3 : state.step);
+      if(current===3 && landing===null && ((direction<0 && bandTop < -6) || (direction>0 && mid>innerHeight+30)))return false;
+      if (current === 5 && (direction > 0 || end < -6) && landing === null) return false;
       if (current < 3 && direction < 0 && scrollY > 6 && mid > 4 && landing === null) return false;
-      if (current < 3 && direction > 0 && mid > innerHeight+80 && landing === null) return false;
+      if (current < 3 && direction > 0 && bandTop > innerHeight+80 && landing === null) return false;
       const next = current + direction;
-      if(next<0 || next>4) return false;
+      if(next<0 || next>5) return false;
       if(next<3) {setStep(next); if(current<3) landing=null;}
       if(current>=3 || next>=3) {
         landing=next;
         clearTimeout(advance.timer);
-        const target=next===4 ? chart : next===3 ? bridge : byId('top');
-        target.scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
+        const target=targetOf(next);
+        crossScene(current,next,target);
         advance.timer=setTimeout(()=>{landing=null;},700);
       }
       return true;
     }
+    // The visible story links use the same choreography as a scroll gesture.
+    for(const link of document.querySelectorAll('.read-on,#bands a,#interlude a,#globe-pick a')) {
+      link.addEventListener('click',event=>{
+        if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+        event.preventDefault();
+        const next=link.hash==='#compare'?5:link.hash==='#interlude'?4:3;
+        const from=link.closest('#interlude')?4:link.closest('#bands')?3:state.step;
+        landing=next;
+        clearTimeout(advance.timer);
+        history.pushState(null,'',link.hash);
+        const target=targetOf(next);
+        target.tabIndex=-1;
+        target.focus({preventScroll:true});
+        crossScene(from,next,target);
+        advance.timer=setTimeout(()=>{landing=null;},700);
+      });
+    }
     const editing = el => el.closest('input,select,textarea,[role=listbox],details,.surface-frame');
-    let captured=false, wheelReady=0;
+    let captured=false, wheelReady=0, idleGap=165;
     window.addEventListener('wheel',e=>{
       if(editing(e.target)||e.ctrlKey||Math.abs(e.deltaY)<=Math.abs(e.deltaX)) return;
       const now=performance.now(),direction=Math.sign(e.deltaY);
-      const fresh=direction!==lastDirection || (now-lastWheel>165 && now>=wheelReady);
+      const fresh=direction!==lastDirection || (now-lastWheel>idleGap && now>=wheelReady);
       lastWheel=now;lastDirection=direction;
       if(fresh) {
         captured=advance(direction);
         // Do not interpret the delayed tail of a trackpad gesture as a new chapter.
-        if(captured) wheelReady=now+(landing!==null && !reduced.matches ? 640 : 170);
+        if(captured) {
+          const scrolling=landing!==null && !reduced.matches;
+          idleGap=scrolling?360:165;
+          wheelReady=now+(scrolling?700:170);
+        }
       }
       if(captured) e.preventDefault();
     },{passive:false});
     let touch;
     window.addEventListener('touchstart',e=>{
-      touch=e.touches.length===1 && !editing(e.target) && !(e.target.closest('canvas') && byId('draw-area').getAttribute('aria-pressed')==='true') ? {x:e.touches[0].clientX,y:e.touches[0].clientY} : null;
+      touch=e.touches.length===1 && !e.target.closest('input,select,textarea,[role=listbox],details') && !(e.target.closest('canvas') && byId('draw-area').getAttribute('aria-pressed')==='true') ? {x:e.touches[0].clientX,y:e.touches[0].clientY} : null;
     },{passive:true});
     window.addEventListener('touchmove',e=>{
       if(!touch || e.touches.length!==1) return;
@@ -179,6 +330,7 @@
   async function initialize() {
     const worldFiles = await Promise.all(['warming-grid','latitude-bands','atlas-boundaries'].map(name => d3.json('data/'+name+'.json')));
     [grid,summary] = worldFiles;
+    setupBands();
     const world = worldFiles[2];
     byId('colorbar').style.background = 'linear-gradient(90deg,'+d3.range(0,10.01,.25).map(n => color(n)).join(',')+')';
     globe = window.createPolarGlobe({host:byId('globe'), grid, countries:world.countries,land:world.land,color,onPick:place=>pick(place,true),onArea:result=>{
@@ -186,7 +338,7 @@
       output.hidden=!result;byId('clear-area').hidden=!result;
       output.textContent=result ? result.hint || (months[result.season]+' · '+delta(result.mean)+' area-weighted average · '+result.count.toLocaleString()+' cell centers') : '';
     }});
-    d3.json('data/latitude-surface.json').then(window.createSpatialChart).catch(()=>{byId('warming-3d').textContent='Surface data could not load. Reload to try again.';});
+    d3.json('data/latitude-surface.json').then(prepareRidges).catch(()=>{byId('warming-3d').textContent='Surface data could not load. Reload to try again.';});
     search = window.initializeLocationSearch(byId('location-search'),place=>{state.season=state.inspecting ? state.season : scenes[state.step].season;pick(place);});
 
     for (const id of ['place-season']) {

@@ -206,3 +206,15 @@ html{scroll-snap-type:y mandatory}
 #clear-area,#surface-reset{border:1px solid #627c8a;background:#172c3a;color:#f5eee1;padding:.4rem .8rem;border-radius:4px;cursor:pointer}
 #clear-area:hover,#surface-reset:hover{background:#243d4d;border-color:#e4b58b}
 #surface-reset{margin:.65rem 0}
+#interlude{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 56% 115%,#24383e,transparent 65%),var(--night)}
+#interlude>div{position:relative;z-index:1}
+#ridge-etching{position:absolute;bottom:0;left:0;width:100%;height:clamp(80px,26svh,225px);opacity:.65;pointer-events:none}
+#ridge-etching path,.ridge-flight path{fill:none;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.ridge-flight{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10;overflow:hidden}
+@media(max-height:460px){#ridge-etching{height:15svh}}
+@media(pointer:coarse){.surface-frame{touch-action:pan-y pinch-zoom}}
+#bands{min-height:100svh;display:grid;align-content:center;background:#e7eee9;color:var(--ink);scroll-snap-align:start;scroll-snap-stop:always;padding:clamp(20px,4vh,55px) 0}
+#bands .kicker{color:#3a5f60}#bands .signal{background:var(--south)}.band-head{display:flex;align-items:end;justify-content:space-between;gap:28px;margin:13px 0 20px}.band-head h2{font-size:clamp(42px,5.5vw,80px);line-height:.98}.band-head h2 em{color:#346970}.band-head p{max-width:37ch;line-height:1.5}
+.band-tools,.band-footer{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}.band-tools{padding:10px 0;border-block:1px solid #b3c4bd;font-size:.82rem}.band-tools select{background:transparent;color:var(--ink);border:1px solid #9faea8;border-radius:3px;padding:5px}.band-key b,.north-value{color:#ad472b;fill:#963e26}.band-key i,.south-value{color:#276477;fill:#276477}
+#band-chart{display:block;width:100%;overflow:visible}.band-entry line{stroke:#81958f;stroke-width:3}.band-entry circle{fill:#aa482c}.band-entry path{fill:#276477}.band-entry text{font:12px var(--mono)}.band-entry .band-name{font:600 13px var(--sans);fill:#293e3e}.band-guides line,.band-guides path{stroke:#bcc9c2}.band-guides text{font:11px var(--mono);fill:#374b4a}#band-finding{font:clamp(19px,2.1vw,31px) var(--serif)}.band-footer{font:11px var(--mono);margin-top:13px;line-height:1.5}.band-footer a{font:14px var(--sans)}
+@media(max-width:670px){.band-head{display:block;margin:10px 0}.band-head p{margin-top:10px;font-size:.9rem}.band-head h2{font-size:42px}}

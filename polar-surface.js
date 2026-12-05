@@ -161,6 +161,14 @@
     });
     surface.addEventListener('pointermove',e=>{
       if(drag?.id!==e.pointerId)return;
+      if(e.pointerType==='touch') {
+        if(!drag.axis) {
+          const dx=Math.abs(e.clientX-drag.x),dy=Math.abs(e.clientY-drag.y);
+          if(Math.max(dx,dy)<5)return;
+          drag.axis=dx>dy?'rotate':'scroll';
+        }
+        if(drag.axis==='scroll')return;
+      }
       rotate((e.clientX-drag.x)*.3,(e.clientY-drag.y)*.22,true);
       drag.x=e.clientX;drag.y=e.clientY;
     });
@@ -182,5 +190,13 @@
       camera.yaw=-25;camera.pitch=32;zoomBy(1/scale);draw();
     });
     draw();report(camera.year);
+    // Screen coordinates of the same five-year profiles used in the interlude.
+    return offsets => {
+      const rect=svg.node().getBoundingClientRect();
+      return offsets.map(row => latitude.map((_,col) => {
+        const i=row*cols+col;
+        return [rect.left+px[i]*rect.width/width,rect.top+py[i]*rect.height/height];
+      }));
+    };
   };
 })();

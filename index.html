@@ -14,11 +14,11 @@
   <script defer src="polar.js"></script>
 </head>
 <body id="top">
-  <a class="skip" href="#compare">Skip to the latitude comparison</a>
+  <a class="skip" href="#bands">Skip to the latitude comparison</a>
   <header class="mast">
     <div class="shell mast-inner">
       <a class="wordmark" href="#top"><svg viewBox="0 0 32 32" width="29" height="29" aria-hidden="true"><circle cx="16" cy="16" r="13"/><ellipse cx="16" cy="16" rx="7" ry="13"/><path d="M3 16h26M5 9q11 5 22 0M5 23q11-5 22 0"/></svg>Beyond the Average</a>
-      <nav aria-label="Main navigation"><a href="#explore">Globe</a><a href="#compare">Compare latitudes</a><a href="#methods">Data</a></nav>
+      <nav aria-label="Main navigation"><a href="#explore">Globe</a><a href="#bands">Compare latitudes</a><a href="#methods">Data</a></nav>
     </div>
   </header>
   <main>
@@ -67,14 +67,24 @@
               <button type="button" data-step="1" aria-pressed="false"><span>02</span> Dec–Feb</button>
               <button type="button" data-step="2" aria-pressed="false"><span>03</span> Jun–Aug</button>
             </div>
-            <a class="read-on" href="#interlude">Continue the story <span>↓</span></a>
+            <a class="read-on" href="#bands">Compare the bands <span>↓</span></a>
           </div>
           <p id="story-hint">Choose a view or scroll to change seasons.</p>
           <p id="load-error" role="alert" hidden></p>
         </div>
       </div>
     </section>
-    <section id="interlude" aria-labelledby="bridge-title"><div><p class="kicker">Across the equator</p><h2 id="bridge-title">One future. <em>Two poles.</em></h2><p>The globe compares seasons. Across the years, when does the far north begin to pull away?</p><a href="#compare">Explore the warming surface ↓</a></div></section>
+    <section id="bands" aria-labelledby="bands-title"><div class="shell">
+      <p class="kicker"><span class="signal"></span> Matched latitude bands</p>
+      <div class="band-head"><h2 id="bands-title">Same distance.<br><em>Different warming.</em></h2>
+        <p>Pair each northern band with its southern twin. The longer the line between the two marks, the larger their warming gap.</p></div>
+      <div class="band-tools"><label>Period <select id="band-season"><option value="annual">Annual average</option><option value="DJF">Dec–Feb</option><option value="MAM">Mar–May</option><option value="JJA">Jun–Aug</option><option value="SON">Sep–Nov</option></select></label>
+        <span class="band-key"><b>●</b> North &nbsp; <i>◆</i> South</span></div>
+      <svg id="band-chart" role="img" aria-label="North and south latitude bands on a shared scale of projected warming"></svg>
+      <p id="band-finding" aria-live="polite"></p>
+      <div class="band-footer"><span>2081–2100 versus 1995–2014 · Area-weighted land and ocean means</span><a href="#interlude">Follow the change through time ↓</a></div>
+    </div></section>
+    <section id="interlude" aria-labelledby="bridge-title"><svg id="ridge-etching" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"></svg><div><p class="kicker">Across the equator</p><h2 id="bridge-title">One future. <em>Two poles.</em></h2><p>The globe compares seasons. Across the years, when does the far north begin to pull away?</p><a href="#compare">Explore the warming surface ↓</a></div></section>
     <section class="analysis-section" id="compare" aria-labelledby="compare-title">
       <div class="shell">
         <p class="kicker ink-kicker"><span class="signal"></span> Latitude comparison</p>
@@ -90,7 +100,7 @@
           <p>Monthly means are weighted by the number of days in each month. We pool the indicated months within each twenty-year period. Global means and the 60–90° polar-band means weight cells by the cosine of latitude. Surface heights average all longitudes at each native latitude. Place values refer to the containing 1.25° × 1.875° grid cell, which can include both land and ocean.</p>
           <p>Globe colors use one scale across all seasons. Differences at or below 0°C share the coolest color and differences of 10°C or more share the warmest. Select a point for its numerical value. The surface uses a fixed linear height scale. Drawn regions include visible model-cell centers inside your outline, weighted by cosine of latitude.</p>
           <p><a href="data/latitude-surface.json">Annual surface data</a> · <a href="data/warming-grid.json">Model grid</a> · <a href="data/latitude-bands.json">Regional means</a> · <a href="https://storage.googleapis.com/cmip6/cmip6-zarr-consolidated-stores.csv">CMIP6 catalog</a> · <a href="https://www.geonames.org/">GeoNames</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="https://github.com/topojson/world-atlas">Natural Earth boundaries</a></p>
-          <p><a href="explorer.html">Earlier team explorer, regional trends and US map</a> · <a href="https://github.com/jshiu004/dsc106-finalproject">Team repository</a></p></div>
+          <p><a href="explorer.html">Earlier team explorer, regional trends and US map</a> · <a href="https://github.com/1WillShine/dsc106-polar-warming-atlas">Atlas source code</a> · <a href="https://github.com/jshiu004/dsc106-finalproject">Original team repository</a></p></div>
         </details>
       </div>
     </section>
