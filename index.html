@@ -75,12 +75,12 @@
       </div>
     </section>
     <section id="bands" aria-labelledby="bands-title"><div class="shell">
-      <p class="kicker"><span class="signal"></span> Matched latitude bands</p>
-      <div class="band-head"><h2 id="bands-title">Same distance.<br><em>Different warming.</em></h2>
-        <p>Pair each northern band with its southern twin. The longer the line between the two marks, the larger their warming gap.</p></div>
-      <div class="band-tools"><label>Period <select id="band-season"><option value="annual">Annual average</option><option value="DJF">Dec–Feb</option><option value="MAM">Mar–May</option><option value="JJA">Jun–Aug</option><option value="SON">Sep–Nov</option></select></label>
-        <span class="band-key"><b>●</b> North &nbsp; <i>◆</i> South</span></div>
-      <svg id="band-chart" role="img" aria-label="North and south latitude bands on a shared scale of projected warming"></svg>
+      <p class="kicker"><span class="signal"></span> Warming by latitude and season</p>
+      <div class="band-head"><h2 id="bands-title">Where does warming<br><em>concentrate?</em></h2>
+      <p>The deepest red sits in the far north in December–February. Follow that row across the seasons, then look down toward the equator.</p></div>
+      <div class="heat-legend"><span>Projected warming</span><span>0°C</span><i></i><span>+10°C</span></div>
+      <table id="season-heat" aria-label="Projected warming in degrees Celsius by latitude band and season"><thead><tr><th scope="col">Latitude</th><th scope="col">Dec–Feb</th><th scope="col">Mar–May</th><th scope="col">Jun–Aug</th><th scope="col">Sep–Nov</th><th scope="col">Annual</th></tr></thead><tbody></tbody></table>
+      <p class="heat-context">Select a cell to compare it with the world average for the same period.</p>
       <p id="band-finding" aria-live="polite"></p>
       <div class="band-footer"><span>2081–2100 versus 1995–2014 · Area-weighted land and ocean means</span><a href="#interlude">Follow the change through time ↓</a></div>
     </div></section>

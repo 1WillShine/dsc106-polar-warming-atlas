@@ -102,57 +102,44 @@
     d3.select('#ridge-etching').selectAll('path').data(profiles).join('path')
       .attr('d',line).attr('stroke',(_,i)=>d3.interpolateRgb('#73999d','#fac49a')(i/(profiles.length-1)));
   }
-  let bandGeometry;
+  let bandGeometry, chooseHeatCell;
   function setupBands() {
-    const svg=d3.select('#band-chart'), control=byId('band-season');
-    const rows=[0,30,60].map((edge,i)=>({
-      name:['Near the equator','Middle latitudes','Polar latitudes'][i],
-      range:edge+'–'+(edge+30)+'°',
-      north:summary.bands.find(b=>b.latitude_min===edge).warming,
-      south:summary.bands.find(b=>b.latitude_max===-edge).warming
-    }));
-    function render(animate=false) {
-      const season=control.value,w=svg.node().clientWidth;
-      if(!w)return;
-      const narrow=w<610, left=narrow?16:155, right=w-(narrow?18:34);
-      const top=narrow?32:30, spacing=narrow?82:68, axis=top+3*spacing-8;
-      const x=d3.scaleLinear([0,10],[left,right]);
-      svg.attr('viewBox',[0,0,w,axis+45]).attr('height',axis+45);
-      svg.selectAll('.band-guides').data([null]).join('g').attr('class','band-guides').attr('transform','translate(0,'+axis+')')
-        .call(d3.axisBottom(x).tickValues([0,2,4,6,8,10]).tickSize(-axis+12).tickFormat(n=>n+'°C'));
-      const entries=svg.selectAll('.band-entry').data(rows).join(enter=>{
-        const g=enter.append('g').attr('class','band-entry');
-        g.append('line');g.append('circle').attr('r',5.5);g.append('path').attr('d',d3.symbol(d3.symbolDiamond,85)());
-        for(const name of ['band-name','north-value','south-value'])g.append('text').attr('class',name);
-        return g;
-      });
-      entries.each(function(row,i){
-        const g=d3.select(this),y=top+i*spacing+(narrow?20:6);
-        const nx=x(row.north[season]),sx=x(row.south[season]);
-        g.select('.band-name').attr('x',narrow?left:0).attr('y',narrow?y-29:y+5).text(row.name+' · '+row.range);
-        const draw=sel=>{sel.interrupt();return animate&&!reduced.matches?sel.transition().duration(390).ease(d3.easeCubicOut):sel;};
-        draw(g.select('line')).attr('x1',sx).attr('x2',nx).attr('y1',y).attr('y2',y);
-        draw(g.select('circle')).attr('cx',nx).attr('cy',y);
-        draw(g.select('path')).attr('transform','translate('+sx+','+y+')');
-        for(const [key,pos,dy] of [['north',nx,-10],['south',sx,20]]) {
-          const label=g.select('.'+key+'-value').text(delta(row[key][season])).attr('text-anchor','middle');
-          draw(label).attr('x',pos).attr('y',y+dy);
-        }
-      });
-      const diff=rows[2].north[season]-rows[2].south[season];
-      byId('band-finding').textContent=months[season]+' · At 60–90°, the '+(diff>0?'northern':'southern')+' band warms '+Math.abs(diff).toFixed(2)+'°C more.';
-      svg.attr('aria-label',months[season]+'. '+rows.map(r=>r.name+' '+r.range+', north '+delta(r.north[season])+', south '+delta(r.south[season])).join('. '));
-      bandGeometry=(i,n)=>{
-        const rect=svg.node().getBoundingClientRect(),r=i%3,row=rows[r];
-        const a=x(row.south[season]),b=x(row.north[season]);
-        return d3.range(n).map(j=>[rect.left+a+(b-a)*j/(n-1),rect.top+top+r*spacing+(narrow?20:6)]);
-      };
+    const periods=['DJF','MAM','JJA','SON','annual'];
+    const rows=summary.bands.slice().reverse();
+    const stops=['#f8f3dc','#f3ce92','#e89c62','#cc6645','#a43e36','#71232c'];
+    const heat=d3.scaleLinear([0,2,4,6,8,10],stops).interpolate(d3.interpolateLab).clamp(true);
+    const table=byId('season-heat');
+    document.querySelector('.heat-legend i').style.background='linear-gradient(90deg,'+d3.range(0,10.1,.5).map(heat).join(',')+')';
+    const tr=d3.select(table.tBodies[0]).selectAll('tr').data(rows).join('tr');
+    tr.append('th').attr('scope','row').text(b=>b.label);
+    const cells=tr.selectAll('td').data((band,row)=>periods.map((period,column)=>({band,period,row,column,value:band.warming[period]}))).join('td')
+      .append('button').attr('type','button').style('background',d=>heat(d.value))
+      .style('color',d=>d3.lab(heat(d.value)).l<51?'#fffaf1':'#261c19')
+      .attr('aria-label',d=>d.band.label+', '+months[d.period]+', '+delta(d.value))
+      .text(d=>d.value.toFixed(2));
+    function select(row,col,focus=false) {
+      cells.attr('aria-pressed',d=>d.row===row && d.column===col);
+      const selected=cells.filter(d=>d.row===row && d.column===col);
+      const {band,period,value}=selected.datum();
+      byId('band-finding').textContent=band.label+' · '+months[period]+' · '+delta(value)+' here, '+delta(summary.global[period])+' globally.';
+      if(focus)selected.node().focus({preventScroll:true});
     }
-    control.addEventListener('change',()=>render(true));
-    new ResizeObserver(()=>render()).observe(svg.node().parentElement);
-    render();
+    cells.on('click',(_,d)=>select(d.row,d.column)).on('keydown',(e,d)=>{
+      const offset={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];
+      if(!offset)return;
+      e.preventDefault();e.stopPropagation();
+      select(Math.max(0,Math.min(rows.length-1,d.row+offset[0])),Math.max(0,Math.min(periods.length-1,d.column+offset[1])),true);
+    });
+    chooseHeatCell=period=>select(period==='JJA'?5:0,periods.indexOf(period));
+    select(0,0);
+    bandGeometry=(i,n)=>{
+      const guide=i%3, first=tr.nodes()[[0,2,5][guide]].querySelector('button').getBoundingClientRect();
+      const right=tr.nodes()[0].lastElementChild.getBoundingClientRect().right;
+      const y=guide===1?first.bottom:first.top+first.height/2;
+      return d3.range(n).map(j=>[first.left+(right-first.left)*j/(n-1),y]);
+    };
   }
-  function scenePaths(step) {
+  function scenePaths(step,other) {
     if(step===5)return surfacePaths(yearOffsets);
     if(step===3)return profiles.map((row,i)=>bandGeometry(i,row.length));
     if(step===4){
@@ -160,6 +147,14 @@
       return profiles.map(row=>row.map(([x,y])=>[r.left+x*r.width/1000,r.top+y*r.height/200]));
     }
     const r=byId('globe').getBoundingClientRect(),radius=Math.min(r.width,r.height)/2-6;
+    if(other===3){
+      // A schematic latitude guide stays on the facing half of the globe.
+      return profiles.map((row,i)=>row.map((_,j)=>{
+        const band=[-.63,0,.63][i%3],u=2*j/(row.length-1)-1;
+        return [r.left+r.width/2+u*radius*Math.sqrt(1-band*band),
+          r.top+r.height/2+radius*(band+.09*(1-u*u))];
+      }));
+    }
     // A fan of meridians opens into the latitude-by-year profiles.
     return profiles.map((row,i)=>row.map((_,j)=>{
       const angle=Math.PI*(j/(row.length-1)-.5);
@@ -170,17 +165,19 @@
   function crossScene(from,to,target) {
     cancelMotion();
     const animate=profiles && !reduced.matches;
-    const start=animate && scenePaths(from);
+    const start=animate && scenePaths(from,to);
     target.scrollIntoView({block:'start',behavior:animate?'smooth':'instant'});
     if(!animate)return;
-    const end=scenePaths(to);
+    const end=scenePaths(to,from);
     const offset=to<3 ? -window.scrollY : target.getBoundingClientRect().top;
-    const paths=start.map((row,i)=>row.map(([x,y],j)=>{
+    const transfers=from===3 || to===3 ? [0,7,14] : start.map((_,i)=>i);
+    const paths=transfers.map(i=>start[i].map(([x,y],j)=>{
       const [tx,ty]=end[i][j];return [x,y,tx-x,ty-offset-y];
-    }).filter((_,j)=>j%3===0 || j===row.length-1));
+    }).filter((_,j)=>j%3===0 || j===start[i].length-1));
     const layer=d3.select(document.body).append('svg').attr('class','ridge-flight').attr('aria-hidden','true');
     flight=layer;
     const curves=layer.selectAll('path').data(paths).join('path')
+      .attr('stroke-dasharray',from===3 || to===3?'3 4':null)
       .attr('stroke',(_,i)=>d3.interpolateRgb('#83bbc6','#ffb982')(i/(paths.length-1)));
     layer.transition().duration(840).ease(d3.easeLinear).tween('contours',()=>t=>{
       const k=d3.easeCubicInOut(t);
@@ -190,6 +187,15 @@
     const direction=Math.sign(to-from);
     const text=to===3?byId('bands-title'):to===4?byId('bridge-title'):to===5?byId('compare-title'):byId('scene-copy');
     reveal(text,direction,160);
+    if(to===3) {
+      // Unfold each latitude strip after the three guides reach the heatmap.
+      byId('season-heat').querySelectorAll('tbody tr').forEach((row,i)=>{
+        for(const td of row.querySelectorAll('td')){
+          entrances.push(td.animate([{transform:'scaleY(.04)',opacity:.3},{transform:'scaleY(1)',opacity:1}],
+            {delay:200+i*42,duration:420,easing:'cubic-bezier(.18,.72,.23,1)',fill:'backwards'}));
+        }
+      });
+    }
     if(to===5) {
       const surface=byId('warming-3d');
       entrances.push(surface.animate([
@@ -205,8 +211,7 @@
     const scene = scenes[step];
     state.step = step;
     state.season = scene.season;
-    byId('band-season').value=scene.season;
-    byId('band-season').dispatchEvent(new Event('change'));
+    chooseHeatCell(scene.season);
     byId('title-first').textContent = scene.first;
     byId('title-last').textContent = scene.last;
     byId('scene-deck').textContent = scene.copy;
