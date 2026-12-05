@@ -50,6 +50,13 @@
     let center = [-32, 29], width, height, radius, cx, cy, dpr;
     let season = 'annual', latitude = null, place = null;
     let camera, blend, frame, pointer, previousSize, pixels, geometryLayer;
+    let zoomLevel = 1, spinning = !reducedMotion.matches, visible = false, lastTime = 0;
+    let spinListener = () => {};
+    function setSpin(active) {
+      spinning = active; lastTime = 0; spinListener(active); schedule();
+    }
+    new IntersectionObserver(([entry]) => {visible = entry.isIntersecting; lastTime = 0; schedule();}).observe(host);
+    reducedMotion.addEventListener('change',e=>{if(e.matches)setSpin(false);});
     const pointLayer = document.createElement('canvas');
     const pointContext = pointLayer.getContext('2d');
 
@@ -95,7 +102,7 @@
       pixels = pointContext.createImageData(pointLayer.width, pointLayer.height);
       cx = width / 2;
       cy = height / 2;
-      radius = Math.max(1, Math.min(width, height) / 2 - 6);
+      radius = Math.max(1, (Math.min(width, height) / 2 - 6) * zoomLevel);
       projection.scale(radius).translate([cx, cy]);
       schedule();
     }
@@ -185,6 +192,8 @@
         center = [wrapLon(camera.from[0] + camera.dLon * t), camera.from[1] + camera.dLat * t];
         if (t === 1) camera = null;
       }
+      if (spinning && visible && !camera && !pointer && lastTime) center[0] = wrapLon(center[0] + Math.min(80,now-lastTime)*.005);
+      lastTime = now;
       projection.rotate([-center[0], -center[1]]);
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       context.clearRect(0, 0, width, height);
@@ -232,7 +241,7 @@
       context.strokeStyle = 'rgba(200,218,219,.55)';
       context.lineWidth = .75;
       context.stroke();
-      if (camera || blend) schedule();
+      if (camera || blend || (spinning && visible)) schedule();
     }
 
     const coordinates = event => d3.pointer(event, canvas);
@@ -245,6 +254,7 @@
       if (pointer || !event.isPrimary || event.button !== 0) return;
       const start = coordinates(event);
       if (!onGlobe(start)) return;
+      setSpin(false);
       camera = null;
       pointer = { id: event.pointerId, start, center: center.slice(), moved: false };
       canvas.setPointerCapture(event.pointerId);
@@ -274,6 +284,7 @@
       const steps = { ArrowLeft: [-15, 0], ArrowRight: [15, 0], ArrowUp: [0, 15], ArrowDown: [0, -15] };
       if (steps[event.key]) {
         event.preventDefault();
+        setSpin(false);
         const [lon, lat] = camera?.target || center;
         const [dx, dy] = steps[event.key];
         focus([lon + dx, lat + dy]);
@@ -296,7 +307,15 @@
         if (options.view) focus(options.view);
         schedule();
       },
+      onSpin(listener) { spinListener = listener; listener(spinning); },
+      stopSpin() { setSpin(false); },
+      toggleSpin() { setSpin(!spinning); },
+      zoom(factor) {
+        zoomLevel = Math.max(.7,Math.min(3,zoomLevel*factor));
+        previousSize = null; resize();
+      },
       turn(degrees) {
+        setSpin(false);
         const [lon, lat] = camera?.target || center;
         focus([lon + degrees, lat]);
       }

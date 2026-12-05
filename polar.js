@@ -3,7 +3,6 @@
   'use strict';
   const byId = id => document.getElementById(id);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const guidedScroll = matchMedia('(min-width:850px) and (min-height:680px) and (prefers-reduced-motion:no-preference)');
   const scenes = [
     { season:'annual', first:'The north', last:'pulls away.', view:[-29,35], edge:60,
       copy:'In this projection, the far north warms more than twice as much as the world overall. Turn the seasons to see when that gap opens.' },
@@ -33,7 +32,7 @@
   }
   function sceneHint() {
     byId('story-hint').textContent = state.inspecting ? 'Choose a season above to return to the guided globe.' :
-      guidedScroll.matches ? 'Choose a view or scroll to change seasons.' : 'Choose a view to change seasons.';
+      'Choose a season above. Scroll to continue the story.';
   }
   function updatePlace() {
     const p = state.place;
@@ -46,6 +45,7 @@
     const local = grid.warming[state.season][cell.offset];
     const matched = profile.rows[state.season][state.index];
     const stripMean = cell.latitude >= 0 ? matched.north : matched.south;
+    byId('place-season').value = state.season;
     byId('place-name').textContent = [label,p.region].filter(Boolean).join(', ');
     byId('place-reading').textContent = months[state.season] + ' · ' + delta(local) + ' in this model cell, compared with ' + delta(stripMean) + ' around its latitude and ' + delta(summary.global[state.season]) + ' globally.';
     byId('globe-reading').textContent = label + ' · ' + delta(local);
@@ -86,6 +86,7 @@
   function pick(place, fromGlobe=false) {
     const cell = cellFor(place);
     const mapSeason = state.inspecting ? state.season : scenes[state.step].season;
+    globe.stopSpin();
     state.inspecting = true;
     state.place = {...place,cell};
     const matched = Math.abs(cell.latitude);
@@ -95,7 +96,7 @@
       search.setPlace({latitude:Number(place.latitude.toFixed(4)),longitude:Number(place.longitude.toFixed(4))});
     }
     updateProfile();
-    globe.update({season:state.season,latitude:cell.latitude,place:cell,view:fromGlobe ? null : [cell.longitude,cell.latitude]});
+    globe.update({season:state.season,latitude:cell.latitude,place:cell,view:[cell.longitude,cell.latitude]});
   }
   function setStep(step, initial=false) {
     if (!initial && !state.inspecting && step === state.step) return;
@@ -129,42 +130,77 @@
     state.season = selectedSeason;
     updateProfile();
   }
-  function storyPosition() {
-    const track = byId('explore');
-    const start = track.getBoundingClientRect().top + window.scrollY;
-    return {start, span:Math.max(1,track.offsetHeight-track.firstElementChild.offsetHeight)};
-  }
   function storyControls() {
-    sceneHint(); guidedScroll.addEventListener('change',sceneHint);
-    stepButtons.forEach((button,step) => button.addEventListener('click',() => {
-      setStep(step);
-      if (guidedScroll.matches) {
-        const {start,span}=storyPosition();
-        window.scrollTo({top:step === 0 && scrollY < start ? scrollY : start+span*step/2, behavior:'instant'});
-      }
-    }));
-    let queued=false;
-    function sync() {
-      queued=false;
-      if (!guidedScroll.matches || state.inspecting) return;
-      const {start,span}=storyPosition();
-      const offset=scrollY-start;
-      if (offset > span+3) return;
-      setStep(Math.max(0,Math.min(2,Math.round(2*offset/span))));
+    stepButtons.forEach((button,step) => button.addEventListener('click',()=>setStep(step)));
+    // A new gesture advances one scene. Keep native scrolling within a tall scene.
+    const bridge = byId('interlude'), chart = byId('compare');
+    let lastWheel = 0, movingUntil = 0;
+    function destination(down) {
+      const middle = bridge.getBoundingClientRect().top;
+      const next = chart.getBoundingClientRect().top;
+      if (Math.abs(middle) < 4) return down ? chart : byId('top');
+      if (!down && Math.abs(next) < 4) return bridge;
+      if (down && middle > 4 && middle <= innerHeight + 5) return bridge;
+      return null;
     }
-    window.addEventListener('scroll',() => {if (!queued) {queued=true;requestAnimationFrame(sync);}}, {passive:true});
-    sync();
+    function move(target) {
+      movingUntil = performance.now() + (reduced.matches ? 100 : 700);
+      target.scrollIntoView({block:'start', behavior:reduced.matches ? 'instant' : 'smooth'});
+    }
+    const editing = target => target.closest('input,select,textarea,[role=listbox],details');
+    let latched = false;
+    window.addEventListener('wheel',event => {
+      if (editing(event.target) || event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+      const now = performance.now();
+      if (now-lastWheel > 170) latched = false;
+      lastWheel = now;
+      if (latched || now < movingUntil) {event.preventDefault();return;}
+      const target = destination(event.deltaY > 0);
+      if (!target || Math.abs(event.deltaY) < 1) return;
+      event.preventDefault(); latched = true; move(target);
+    },{passive:false});
+    let swipe;
+    window.addEventListener('touchstart',event=>{
+      swipe = null;
+      if(event.touches.length!==1 || editing(event.target) || event.target.closest('canvas')) return;
+      const point=event.touches[0];
+      swipe={x:point.clientX,y:point.clientY,down:destination(true),up:destination(false)};
+    },{passive:true});
+    window.addEventListener('touchmove',event=>{
+      if (!swipe || event.touches.length!==1) return;
+      const point=event.touches[0], dy=swipe.y-point.clientY;
+      const target=dy>0 ? swipe.down : swipe.up;
+      if (!target || Math.abs(dy)<=Math.abs(swipe.x-point.clientX)) return;
+      if(event.cancelable) event.preventDefault();
+      if(Math.abs(dy)>26 && !swipe.used){swipe.used=true;move(target);}
+    },{passive:false});
+    const spin = byId('spin');
+    function showSpin(active) {
+      spin.textContent = active ? 'Ⅱ' : '▷';
+      spin.setAttribute('aria-label', active ? 'Pause rotation' : 'Start rotation');
+      spin.title = spin.getAttribute('aria-label');
+    }
+    globe.onSpin(showSpin);
+    spin.addEventListener('click',()=>globe.toggleSpin());
+    byId('zoom-in').addEventListener('click',()=>globe.zoom(1.35));
+    byId('zoom-out').addEventListener('click',()=>globe.zoom(1/1.35));
   }
   async function initialize() {
-    const worldFiles = await Promise.all(['warming-grid','latitude-bands','countries-110m'].map(name => d3.json('data/'+name+'.json')));
+    const worldFiles = await Promise.all(['warming-grid','latitude-bands','atlas-boundaries'].map(name => d3.json('data/'+name+'.json')));
     [grid,summary] = worldFiles;
     const world = worldFiles[2];
     byId('colorbar').style.background = 'linear-gradient(90deg,'+d3.range(0,10.01,.25).map(n => color(n)).join(',')+')';
-    globe = window.createPolarGlobe({host:byId('globe'), grid, countries:topojson.feature(world,world.objects.countries),land:topojson.feature(world,world.objects.land),color,onPick:place=>pick(place,true)});
+    globe = window.createPolarGlobe({host:byId('globe'), grid, countries:world.countries,land:world.land,color,onPick:place=>pick(place,true)});
     profile = window.createPolarProfile({host:byId('profile'),grid,onSelect:setIndex});
-    search = window.initializeLocationSearch(byId('location-search'),place=>pick(place));
+    search = window.initializeLocationSearch(byId('location-search'),place=>{state.season=state.inspecting ? state.season : scenes[state.step].season;pick(place);});
     byId('latitude').addEventListener('input', e=>setIndex(Number(e.target.value)));
-    byId('profile-season').addEventListener('change',e=>{state.season=e.target.value;updateProfile();if(state.inspecting)globe.update({season:state.season});});
+    for (const id of ['profile-season','place-season']) {
+      byId(id).addEventListener('change',event=>{
+        state.season = event.target.value;
+        updateProfile();
+        if(state.inspecting) globe.update({season:state.season});
+      });
+    }
     byId('clear-place').addEventListener('click',restoreStory);
     byId('left-turn').addEventListener('click',()=>globe.turn(-30));
     byId('right-turn').addEventListener('click',()=>globe.turn(30));

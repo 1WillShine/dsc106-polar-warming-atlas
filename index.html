@@ -8,7 +8,6 @@
   <title>The North Pulls Away · Beyond the Average</title>
   <link rel="stylesheet" href="polar.css">
   <script defer src="vendor/d3.min.js"></script>
-  <script defer src="vendor/topojson-client.min.js"></script>
   <script defer src="location-search.js"></script>
   <script defer src="polar-globe.js"></script>
   <script defer src="polar-profile.js"></script>
@@ -37,13 +36,24 @@
                 <div><dt id="first-stat-label">Far north <span>60–90°N</span></dt><dd id="north-stat">+6.01°C</dd></div>
                 <div><dt id="second-stat-label">World average</dt><dd id="second-stat">+2.80°C</dd></div>
               </dl>
+              <div id="cell-summary" hidden aria-live="polite"><strong id="place-name"></strong> <select id="place-season" aria-label="Season for selected place"><option value="annual">Annual average</option><option value="DJF">Dec–Feb</option><option value="MAM">Mar–May</option><option value="JJA">Jun–Aug</option><option value="SON">Sep–Nov</option></select><p id="place-reading"></p><button type="button" id="clear-place" class="text-link">Clear place</button></div>
               <p class="baseline">Change from 1995–2014 to 2081–2100<br> ACCESS-CM2 model · SSP2-4.5 scenario</p>
             </div>
             <figure class="earth">
+            <div id="local-explore">
+              <form id="location-search" role="search" aria-label="Find a location">
+                <label for="location-input">Find a place on the globe</label>
+                <div class="search-row"><input id="location-input" type="search" placeholder="City or latitude, longitude" role="combobox" autocomplete="off" aria-autocomplete="list" aria-controls="location-results" aria-expanded="false" aria-describedby="location-help" disabled><button type="submit" aria-label="Find this location" disabled>↗</button></div>
+                <ul id="location-results" role="listbox" aria-label="Matching places" hidden></ul>
+                <p role="status" class="search-status"></p>
+                <button type="button" id="location-example" class="text-link" disabled>Try San Diego ↗</button>
+                <p class="small-note" id="location-help">Search a city, enter coordinates, or tap the globe.</p>
+              </form>
+            </div>
               <div class="figure-heading"><span class="micro">Surface air temperature</span><strong id="earth-season">Annual average</strong></div>
               <div class="earth-shell">
                 <div id="globe" aria-label="Interactive globe showing projected warming"></div>
-                <div class="turn-controls"><button id="left-turn" type="button" aria-label="Rotate globe west" title="Rotate west">←</button><button id="right-turn" type="button" aria-label="Rotate globe east" title="Rotate east">→</button></div>
+                <div class="turn-controls"><button id="spin" type="button" aria-label="Pause rotation">Ⅱ</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="left-turn" type="button" aria-label="Rotate globe west" title="Rotate west">←</button><button id="right-turn" type="button" aria-label="Rotate globe east" title="Rotate east">→</button></div>
               </div>
               <div class="earth-legend"><span>Warming (°C)</span><div><div id="colorbar"></div><div class="ticks"><span>≤0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10+</span></div></div></div>
               <figcaption id="globe-hint">Drag to rotate · Select a point to inspect its model cell.</figcaption>
@@ -56,13 +66,14 @@
               <button type="button" data-step="1" aria-pressed="false"><span>02</span> Dec–Feb</button>
               <button type="button" data-step="2" aria-pressed="false"><span>03</span> Jun–Aug</button>
             </div>
-            <a class="read-on" href="#compare">Compare the hemispheres <span>↓</span></a>
+            <a class="read-on" href="#interlude">Continue the story <span>↓</span></a>
           </div>
           <p id="story-hint">Choose a view or scroll to change seasons.</p>
           <p id="load-error" role="alert" hidden></p>
         </div>
       </div>
     </section>
+    <section id="interlude" aria-labelledby="bridge-title"><div><p class="kicker">Across the equator</p><h2 id="bridge-title">Two places. <em>One latitude.</em></h2><p>How much does warming change when you cross from north to south?</p><a href="#compare">Compare the two hemispheres ↓</a></div></section>
     <section class="analysis-section" id="compare" aria-labelledby="compare-title">
       <div class="shell">
         <p class="kicker ink-kicker"><span class="signal"></span> Latitude comparison</p>
@@ -86,17 +97,7 @@
             <h3 id="pair-title">At this latitude</h3>
             <dl class="pair-values"><div><dt><i class="north-dot"></i>North</dt><dd id="pair-n">—</dd></div><div><dt><i class="south-dot"></i>South</dt><dd id="pair-s">—</dd></div></dl>
             <p class="pair-insight" id="pair-insight"></p>
-            <div id="local-explore">
-              <form id="location-search" role="search" aria-label="Find a location">
-                <label for="location-input">Find your latitude</label>
-                <div class="search-row"><input id="location-input" type="search" placeholder="City or latitude, longitude" role="combobox" autocomplete="off" aria-autocomplete="list" aria-controls="location-results" aria-expanded="false" aria-describedby="location-help" disabled><button type="submit" aria-label="Find this location" disabled>↗</button></div>
-                <ul id="location-results" role="listbox" aria-label="Matching places" hidden></ul>
-                <p role="status" class="search-status"></p>
-                <button type="button" id="location-example" class="text-link" disabled>Try San Diego ↗</button>
-                <p class="small-note" id="location-help">Use a place to compare its model cell with its latitude strip.</p>
-              </form>
-              <div id="cell-summary" hidden aria-live="polite"><strong id="place-name"></strong><p id="place-reading"></p><a id="visit-place" class="text-link" href="#explore">Locate on globe ↑</a> <button type="button" id="clear-place" class="text-link">Clear place</button></div>
-            </div>
+            <a href="#local-explore">Find a place on the globe ↑</a>
           </aside>
         </div>
         <p class="takeaway"><span class="micro dark-micro">What to take away</span>Across a year, the far north warms most of the six latitude bands. <em>Season changes the comparison.</em> In June–August the far south overtakes it.</p>

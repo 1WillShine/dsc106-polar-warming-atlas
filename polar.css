@@ -169,3 +169,32 @@ details[open] summary span{transform:rotate(45deg)}
 @media(max-width:400px){.read-on{padding-top:4px}.chapters{gap:.5rem}nav{gap:10px}.hero-stats dd{font-size:27px}}
 
 #visit-place{margin-right:.85rem}
+/* Snap to actual scenes. Tall scenes retain native scrolling through their contents. */
+html{scroll-snap-type:y mandatory}
+.mast{scroll-snap-align:start}
+.track{min-height:0;scroll-snap-align:start;scroll-margin-top:65px}
+.stage{position:relative;top:auto;min-height:calc(100svh - 65px);padding-block:18px;display:grid;align-content:center}
+.stage>.shell{width:90vw}
+#globe{height:clamp(210px,40svh,450px)}
+.story-rail{margin-top:14px}
+#local-explore{position:relative;margin-bottom:12px}
+#location-results{color:var(--ink)}
+#local-explore .text-link,#cell-summary .text-link{color:var(--copper)}
+#location-help{color:var(--night-soft)}
+#local-explore .search-row{margin:.3rem 0}
+#location-example{float:right}
+#location-help{padding-top:4px}
+#cell-summary{margin-top:.65rem}
+#interlude{min-height:100svh;scroll-snap-align:start;scroll-snap-stop:always;display:grid;place-items:center;background:var(--night);color:var(--ivory);padding:6vw;text-align:center}
+#interlude .kicker{justify-content:center}
+#interlude h2{margin:.24em 0;font-size:clamp(3.6rem,8vw,8rem)}
+#interlude em{color:var(--copper)}
+#interlude p:not(.kicker){color:var(--night-soft);font-size:1.1rem}
+#interlude a{display:inline-block;margin:2rem auto;color:var(--copper)}
+.analysis-section,footer{scroll-snap-align:start;scroll-snap-stop:always}
+.analysis-section{padding-top:clamp(22px,4vh,40px)}
+#compare .compare-intro{margin-bottom:1.1rem}
+#methods,#local-explore{scroll-margin-top:1rem}
+@media(max-width:670px){.stage>.shell{width:90vw}.stage{display:block}.turn-controls{flex-direction:column;bottom:0}.track{scroll-margin-top:53px}#globe{height:clamp(210px,60vw,315px)}}
+#place-season{margin:.25rem 0;color:var(--ivory);background:var(--night);border:1px solid #728189;border-radius:3px;font-size:.8rem;padding:.2rem}
+@media(max-width:670px) and (min-height:720px){#globe{height:clamp(190px,52vw,295px)}.story-copy .baseline{margin-top:.32rem}.earth{margin-top:.65rem}.hero-stats{padding-top:.4rem;margin-top:.5rem}}
