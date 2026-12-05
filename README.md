@@ -1,6 +1,6 @@
 # Beyond the Average
 
-An interactive D3 climate atlas for DSC 106. Follow three globe views, explore a latitude-by-season heatmap, and explore annual warming on a rotating surface. This edition builds on the [team project](https://github.com/jshiu004/dsc106-finalproject) and integrates the team's latitude-by-year surface.
+An interactive D3 climate atlas for DSC 106. Follow three globe views, explore a linked Equal Earth map and latitude-by-season heatmap, and explore annual warming on a rotating surface. This edition builds on the [team project](https://github.com/jshiu004/dsc106-finalproject) and integrates the team's latitude-by-year surface.
 
 [Open the atlas](https://1willshine.github.io/dsc106-polar-warming-atlas/) · [Compare latitudes](https://1willshine.github.io/dsc106-polar-warming-atlas/#bands)
 

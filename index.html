@@ -11,6 +11,7 @@
   <script defer src="location-search.js"></script>
   <script defer src="polar-globe.js"></script>
   <script defer src="polar-surface.js"></script>
+  <script defer src="polar-map.js"></script>
   <script defer src="polar.js"></script>
 </head>
 <body id="top">
@@ -77,11 +78,12 @@
     <section id="bands" aria-labelledby="bands-title"><div class="shell">
       <p class="kicker"><span class="signal"></span> Warming by latitude and season</p>
       <div class="band-head"><h2 id="bands-title">Where does warming<br><em>concentrate?</em></h2>
-      <p>The deepest red sits in the far north in December–February. Follow that row across the seasons, then look down toward the equator.</p></div>
-      <div class="heat-legend"><span>Projected warming</span><span>0°C</span><i></i><span>+10°C</span></div>
+      <p>The heatmap summarizes each latitude band. Choose a season and band to see the places behind its average.</p></div>
+      <div class="atlas-spread"><figure class="flat-panel"><div class="flat-head"><span>Surface air temperature</span><strong id="flat-period"></strong></div><canvas id="flat-map" width="960" height="492" aria-label="World warming map, Equal Earth projection"></canvas><figcaption id="flat-reading">Select a point on the map to inspect a model cell.</figcaption></figure>
+      <div class="matrix-panel"><div class="heat-legend"><span>Projected warming</span><span>≤0°C</span><i></i><span>10°C+</span></div>
       <table id="season-heat" aria-label="Projected warming in degrees Celsius by latitude band and season"><thead><tr><th scope="col">Latitude</th><th scope="col">Dec–Feb</th><th scope="col">Mar–May</th><th scope="col">Jun–Aug</th><th scope="col">Sep–Nov</th><th scope="col">Annual</th></tr></thead><tbody></tbody></table>
       <p class="heat-context">Select a cell to compare it with the world average for the same period.</p>
-      <p id="band-finding" aria-live="polite"></p>
+      <p id="band-finding" aria-live="polite"></p></div></div>
       <div class="band-footer"><span>2081–2100 versus 1995–2014 · Area-weighted land and ocean means</span><a href="#interlude">Follow the change through time ↓</a></div>
     </div></section>
     <section id="interlude" aria-labelledby="bridge-title"><svg id="ridge-etching" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"></svg><div><p class="kicker">Across the equator</p><h2 id="bridge-title">One future. <em>Two poles.</em></h2><p>The globe compares seasons. Across the years, when does the far north begin to pull away?</p><a href="#compare">Explore the warming surface ↓</a></div></section>

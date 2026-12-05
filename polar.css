@@ -228,3 +228,11 @@ html{scroll-snap-type:y mandatory}
 .heat-context{font-size:.8rem;color:var(--muted);margin-top:10px}
 @media(max-width:670px){#season-heat{border-spacing:2px;font-size:12px}#season-heat th{font-size:11px}#season-heat th:first-child{width:18%}#season-heat td:last-child,#season-heat thead th:last-child{padding-left:4px}.heat-legend{font-size:10px}.heat-legend i{width:70px}}
 @media(max-width:670px){.band-head{display:block;margin:10px 0}.band-head p{margin-top:10px;font-size:.9rem}.band-head h2{font-size:42px}}
+.atlas-spread{display:grid;grid-template-columns:1.45fr 1fr;align-items:center;gap:clamp(15px,2vw,36px);margin:18px 0}
+.flat-panel{background:#132731;color:#f3eddd;padding:clamp(9px,1.1vw,18px);border-radius:4px;min-width:0}
+.flat-head{display:flex;gap:10px;justify-content:space-between;font:11px var(--mono);border-bottom:1px solid #52616a;padding-bottom:9px}
+.flat-head strong{color:#ffc5a6}#flat-map{width:100%;height:auto;display:block;cursor:crosshair}
+.flat-panel figcaption{font:11px/1.5 var(--mono);color:#d3dfdc;min-height:1.5em}
+.matrix-panel{min-width:0}#bands .matrix-panel #band-finding{font-size:clamp(17px,1.4vw,23px)}.map-unfold{position:fixed;inset:0;pointer-events:none;z-index:11;width:100%;height:100%}
+@media(min-width:901px){#season-heat th{font-size:clamp(10px,.9vw,14px)}#season-heat button{font-size:clamp(11px,.95vw,15px)}}
+@media(max-width:900px){.atlas-spread{grid-template-columns:1fr;gap:7px}.flat-panel{max-width:620px;width:100%;justify-self:center}.flat-head,.flat-panel figcaption{font-size:10px}}

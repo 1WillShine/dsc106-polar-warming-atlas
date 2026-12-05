@@ -359,6 +359,17 @@
     new ResizeObserver(resize).observe(host);
     resize();
     return {
+      screenSamples() {
+        const rect=canvas.getBoundingClientRect();
+        const coords=[];
+        for(let sample=0;sample<indices.length;sample+=9) {
+          const index=indices[sample], lon=longitudes[index%longitudes.length], lat=latitudes[Math.floor(index/longitudes.length)];
+          if(d3.geoDistance(center,[lon,lat])>=Math.PI/2)continue;
+          const [x,y]=projection([lon,lat]);
+          if(x>=0 && x<=width && y>=0 && y<=height)coords.push({lon,lat,index,x:rect.left+x,y:rect.top+y});
+        }
+        return coords;
+      },
       update(options = {}) {
         if(options.trace)sweepStart=performance.now();
         if (options.season && values[options.season] && season !== options.season) {
